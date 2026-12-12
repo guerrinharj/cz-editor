@@ -1302,6 +1302,11 @@ pre {
   text-transform: uppercase;
   letter-spacing: var(--section);
 }
+.patchNameDialog select {
+  display: block;
+  width: 100%;
+  margin: 8px 0 16px;
+}
 .patchNameDialog input {
   display: block;
   width: 100%;

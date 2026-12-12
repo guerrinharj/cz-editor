@@ -59,6 +59,27 @@ async function load(file: File) {
     ui({ notice: String(e) });
   }
 }
+function CategorySelect({
+  value,
+  onSelect,
+  label = "Category",
+}: {
+  value: string;
+  onSelect: (category: string) => void;
+  label?: string;
+}) {
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(e) => onSelect(e.target.value)}
+    >
+      {categories.map((c) => (
+        <option key={c}>{c}</option>
+      ))}
+    </select>
+  );
+}
 function PatchNameButton({
   tone,
   rename = false,
@@ -78,17 +99,29 @@ function PatchNameButton({
     }
   }, [open]);
   const [draft, setDraft] = useState(tone.name);
+  const [category, setCategory] = useState(tone.category);
   const name = draft.trim();
   const action = rename ? "Rename" : "Save";
   function commit(copy = false) {
     if (!name) return;
     const current = usePatch.getState().tone;
     const saved = copy
-      ? { ...tone, id: crypto.randomUUID(), name }
-      : { ...tone, name };
+      ? { ...tone, id: crypto.randomUUID(), name, category }
+      : { ...tone, name, category };
     if (!rename || current.id === tone.id) {
-      const next = rename ? { ...current, name } : saved;
-      if (copy || next.name !== current.name) change(next);
+      const next = rename
+        ? {
+            ...current,
+            name,
+            category: category === tone.category ? current.category : category,
+          }
+        : saved;
+      if (
+        copy ||
+        next.name !== current.name ||
+        next.category !== current.category
+      )
+        change(next);
     }
     save(saved);
     dialog.current?.close();
@@ -100,6 +133,7 @@ function PatchNameButton({
         aria-label={rename ? "Rename " + tone.name : "Save"}
         onClick={() => {
           setDraft(tone.name);
+          setCategory(tone.category);
           setOpen(true);
         }}
       >
@@ -128,6 +162,10 @@ function PatchNameButton({
                 autoComplete="off"
                 required
               />
+            </label>
+            <label>
+              Category
+              <CategorySelect value={category} onSelect={setCategory} />
             </label>
             <div className="tools">
               <HardwareButton type="submit" disabled={!name}>
@@ -311,15 +349,10 @@ export function Library() {
           value={t.name}
           onChange={(e) => change({ ...t, name: e.target.value })}
         />
-        <select
-          aria-label="Category"
+        <CategorySelect
           value={t.category}
-          onChange={(e) => change({ ...t, category: e.target.value })}
-        >
-          {categories.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
+          onSelect={(category) => change({ ...t, category })}
+        />
         <HardwareButton
           disabled={!t.name.trim()}
           onClick={() => {
@@ -409,7 +442,14 @@ export function Library() {
             >
               {x.name}
             </HardwareButton>
-            {x.category}
+            <CategorySelect
+              label={"Category · " + x.name}
+              value={x.category}
+              onSelect={(category) => {
+                save({ ...x, category });
+                if (t.id === x.id) change({ ...t, category });
+              }}
+            />
             <PatchNameButton tone={x} rename />
             <HardwareButton
               onClick={() => {

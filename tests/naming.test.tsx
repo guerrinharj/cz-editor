@@ -35,11 +35,18 @@ test("save as copy and rename preserve original and SysEx in IndexedDB", async (
   expect(
     (enter("   ").getByText("Save as copy") as HTMLButtonElement).disabled,
   ).toBe(true);
-  enter("  Órgão  ");
+  fireEvent.change(enter("  Órgão  ").getByLabelText("Category"), {
+    target: { value: "Pad" },
+  });
   click("Save as copy");
   await screen.findByRole("button", { name: "Rename Órgão" });
+  expect((await library()).at(-1)?.category).toBe("Pad");
   click("Rename Órgão");
-  fireEvent.click(enter("Órgão II").getByText("Rename"));
+  const dialog = enter("Órgão II");
+  fireEvent.change(dialog.getByLabelText("Category"), {
+    target: { value: "Brass" },
+  });
+  fireEvent.click(dialog.getByText("Rename"));
   await waitFor(() =>
     expect(
       screen.getByRole("button", { name: "Rename Órgão II" }),
@@ -50,5 +57,23 @@ test("save as copy and rename preserve original and SysEx in IndexedDB", async (
   expect(saved[0].name).toBe("Init Tone");
   expect(saved.at(-1)?.name).toBe("Órgão II");
   expect(usePatch.getState().tone.name).toBe("Órgão II");
+  expect(saved.at(-1)?.category).toBe("Brass");
+  expect(saved[0].category).toBe("Keys");
+  fireEvent.change(screen.getByLabelText("Category · Init Tone"), {
+    target: { value: "FX" },
+  });
+  await waitFor(() =>
+    expect(
+      (screen.getByLabelText("Category · Init Tone") as HTMLSelectElement)
+        .value,
+    ).toBe("FX"),
+  );
+  expect((await library())[0].category).toBe("FX");
+  expect(usePatch.getState().tone.category).toBe("Brass");
+  fireEvent.change(screen.getByLabelText("Filter category"), {
+    target: { value: "FX" },
+  });
+  expect(screen.queryByLabelText("Category · Órgão II")).toBeNull();
+  expect(screen.getByLabelText("Category · Init Tone")).toBeTruthy();
   expect(bytes()).toEqual(before);
 });

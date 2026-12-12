@@ -32,14 +32,16 @@ Os patches salvos ficam no IndexedDB deste navegador. A aba **Patch Library** pe
 
 | Ação | Resultado |
 | --- | --- |
-| **Save → Save patch** | Salva o nome e as edições na entrada atual. Pode atualizar inclusive um dos cinco presets iniciais. |
+| **Save → Save patch** | Salva o nome, a categoria e as edições na entrada atual. Pode atualizar inclusive um dos cinco presets iniciais. |
 | **Save → Save as copy** | Cria uma entrada independente e a seleciona. |
-| **Rename** | Altera o nome da entrada escolhida sem mudar os parâmetros ou os bytes SysEx. |
+| **Rename** | Altera o nome e a categoria da entrada escolhida sem mudar os parâmetros ou os bytes SysEx. |
 | **Clique no nome** | Carrega a versão salva, atualiza o LCD e volta para **Synthesis**. |
 | **Undo / Redo** | Percorre o histórico da sessão. Um arraste conta como uma edição. Excluir uma entrada da biblioteca não pode ser desfeito pelo histórico. |
 | **Backup** | Baixa a biblioteca salva em JSON, com nomes, categorias, favoritos e dados dos patches. |
 | **Import** | Acrescenta cópias de um backup JSON ou importa um ou vários patches SysEx. Seleciona o primeiro e abre a biblioteca se houver vários. |
 | **Export .syx** | Baixa o timbre aberto com o nome do patch no arquivo. O nome, a categoria e o favorito não fazem parte dos 128 bytes do CZ. |
+
+Escolha **Category** ao salvar ou renomear. Na **Patch Library**, o seletor ao lado de cada nome salva a categoria imediatamente, sem carregar o timbre. Use **All categories** para filtrar por Lead, Bass, Pad, Keys, Strings, Brass, Bell, Percussion, FX ou Experimental.
 
 Quando o LCD mostra **EDIT**, selecione novamente a memória no menu para recuperar a versão salva. No modo Virtual, selecionar explicitamente um preset reataca as notas ainda retidas pelo editor. Em Hardware, a seleção reenvia o patch se **Live Send** estiver ligado, inclusive quando a mesma memória já estava selecionada.
 
