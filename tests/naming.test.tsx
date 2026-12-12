@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { expect, test } from "vitest";
+import { render, fireEvent, within, waitFor } from "@testing-library/react";
+import { Top, Library } from "../src/components/Library";
+import { bytes, ui, usePatch } from "../src/store";
+import { library } from "../src/lib/storage";
+test("save as copy and rename preserve original and SysEx in IndexedDB", async () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event("close"));
+  };
+  ui({ ready: true });
+  const before = bytes();
+  const screen = render(
+    <>
+      <Top />
+      <Library />
+    </>,
+  );
+  function click(name: string) {
+    fireEvent.click(screen.getByRole("button", { name }));
+  }
+  function enter(name: string) {
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Patch name"), {
+      target: { value: name },
+    });
+    return dialog;
+  }
+  click("Save");
+  expect(
+    (enter("   ").getByText("Save as copy") as HTMLButtonElement).disabled,
+  ).toBe(true);
+  enter("  Órgão  ");
+  click("Save as copy");
+  await screen.findByRole("button", { name: "Rename Órgão" });
+  click("Rename Órgão");
+  fireEvent.click(enter("Órgão II").getByText("Rename"));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Rename Órgão II" }),
+    ).toBeTruthy(),
+  );
+  const saved = await library();
+  expect(saved).toHaveLength(6);
+  expect(saved[0].name).toBe("Init Tone");
+  expect(saved.at(-1)?.name).toBe("Órgão II");
+  expect(usePatch.getState().tone.name).toBe("Órgão II");
+  expect(bytes()).toEqual(before);
+});

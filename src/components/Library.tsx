@@ -1,6 +1,6 @@
 import { HardwareButton, HardwareLCD, PanelDiagrams } from "./Hardware";
 import { Matrix } from "./Matrix";
-import { useState, useRef } from "react";
+import { useState, useRef, useLayoutEffect } from "react";
 import { categories, defaults, pack, unpack, type Tone } from "../lib/storage";
 import { decode, parse } from "../lib/cz101/codec";
 import { randomPatch } from "../lib/cz101/model";
@@ -56,6 +56,95 @@ async function load(file: File) {
   } catch (e) {
     ui({ notice: String(e) });
   }
+}
+function PatchNameButton({
+  tone,
+  rename = false,
+  disabled = false,
+}: {
+  tone: Tone;
+  rename?: boolean;
+  disabled?: boolean;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    if (open) {
+      dialog.current?.showModal();
+      input.current?.select();
+    }
+  }, [open]);
+  const [draft, setDraft] = useState(tone.name);
+  const name = draft.trim();
+  const action = rename ? "Rename" : "Save";
+  function commit(copy = false) {
+    if (!name) return;
+    const current = usePatch.getState().tone;
+    const saved = copy
+      ? { ...tone, id: crypto.randomUUID(), name }
+      : { ...tone, name };
+    if (!rename || current.id === tone.id) {
+      const next = rename ? { ...current, name } : saved;
+      if (copy || next.name !== current.name) change(next);
+    }
+    save(saved);
+    dialog.current?.close();
+  }
+  return (
+    <>
+      <HardwareButton
+        disabled={disabled}
+        aria-label={rename ? "Rename " + tone.name : "Save"}
+        onClick={() => {
+          setDraft(tone.name);
+          setOpen(true);
+        }}
+      >
+        {action}
+      </HardwareButton>
+      {open && (
+        <dialog
+          onClose={() => setOpen(false)}
+          className="patchNameDialog"
+          ref={dialog}
+          aria-label={action + " patch"}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              commit();
+            }}
+          >
+            <label>
+              {action} patch
+              <input
+                aria-label="Patch name"
+                ref={input}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                autoComplete="off"
+                required
+              />
+            </label>
+            <div className="tools">
+              <HardwareButton type="submit" disabled={!name}>
+                {rename ? "Rename" : "Save patch"}
+              </HardwareButton>
+              {!rename && (
+                <HardwareButton disabled={!name} onClick={() => commit(true)}>
+                  Save as copy
+                </HardwareButton>
+              )}
+              <HardwareButton onClick={() => dialog.current?.close()}>
+                Cancel
+              </HardwareButton>
+            </div>
+          </form>
+        </dialog>
+      )}
+    </>
+  );
 }
 export function Top() {
   const { tone, past, future } = usePatch(),
@@ -139,9 +228,7 @@ export function Top() {
       >
         Redo
       </HardwareButton>
-      <HardwareButton disabled={!ready} onClick={() => save(tone)}>
-        Save
-      </HardwareButton>
+      <PatchNameButton tone={tone} disabled={!ready} />
       <input
         type="file"
         ref={file}
@@ -195,7 +282,16 @@ export function Library() {
             <option key={c}>{c}</option>
           ))}
         </select>
-        <HardwareButton onClick={() => save(t)}>Save patch</HardwareButton>
+        <HardwareButton
+          disabled={!t.name.trim()}
+          onClick={() => {
+            const named = { ...t, name: t.name.trim() };
+            if (named.name !== t.name) change(named);
+            save(named);
+          }}
+        >
+          Save patch
+        </HardwareButton>
         <HardwareButton onClick={() => change(fresh(defaults[0], "New Tone"))}>
           New
         </HardwareButton>
@@ -273,6 +369,7 @@ export function Library() {
               {x.name}
             </HardwareButton>
             {x.category}
+            <PatchNameButton tone={x} rename />
             <HardwareButton
               onClick={() => {
                 if (confirm("Delete " + x.name + "?"))
