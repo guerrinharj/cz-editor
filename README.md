@@ -1,0 +1,68 @@
+# CZ-101 Editor
+
+Editor local de timbres do Casio CZ-101 para Chrome e Edge. O áudio sai do sintetizador. Sem uma interface MIDI, é possível editar os seis envelopes, importar bancos, organizar a biblioteca e exportar patches.
+
+React, TypeScript estrito, Zustand, Vite, CSS Modules, SVG, Web MIDI e IndexedDB. A aplicação não usa servidor de dados, contas ou fontes externas.
+
+## Desenvolvimento
+
+Use Node.js 22.13+ da linha 22 ou Node 24 e npm. Na raiz do projeto, execute
+
+```sh
+npm install
+npm run dev
+```
+
+Abra o endereço localhost mostrado pelo Vite. Para gerar e conferir a versão de produção, execute
+
+```sh
+npm run build
+npx vite preview
+```
+
+O build verifica os tipos, gera os arquivos estáticos em `dist/` e cria um service worker com os arquivos dessa versão. Depois da primeira instalação completa do service worker em HTTPS ou localhost, a página pode ser reaberta offline na mesma origem. O modo de desenvolvimento não registra esse worker.
+
+Para publicar na Vercel, importe a raiz do projeto como Vite. O arquivo `vercel.json` define o build e a saída `dist`. Use a URL HTTPS da implantação. Cada domínio e perfil de navegador mantém uma biblioteca própria. Exporte um backup antes de mudar de origem ou apagar os dados do navegador.
+
+## Conexão e teste
+
+1. Ligue MIDI OUT da interface ao MIDI IN do Casio. Para monitorar mensagens de retorno, ligue MIDI OUT do Casio ao MIDI IN da interface. Use uma interface com suporte a SysEx e monitore a saída de áudio do instrumento.
+2. Em **Settings**, clique em **Connect MIDI** e permita SysEx. Selecione explicitamente a saída, a entrada opcional e o canal do CZ entre 1 e 16. A seleção explícita evita o envio acidental a outra porta.
+3. Use **Test C** para verificar notas. Escolha **Init Tone**, clique em **Send** e confira a resposta do instrumento. A indicação MIDI OUT identifica a porta selecionada. TX conta envios agendados e não confirma a recepção.
+4. Toque pelo mouse, toque multitoque ou pelas teclas `A W S E D F T G Y H U J K`. Use + e − para transpor. Hold mantém a nota até o segundo toque ou até desativá-lo. Panic solta as notas registradas, envia CC 123 e centraliza o bend. Se o cabo for retirado antes do Note Off, a mensagem pode não chegar.
+5. Live Send começa ligado. Mova um knob continuamente e acompanhe o monitor. O intervalo inicial é 250 ms. Há opções de 125, 250, 500 e 1000 ms. A preferência fica no localStorage. Se houver falhas de recepção, aumente o intervalo.
+
+A fila mantém só a versão pendente mais recente, elimina repetições automáticas e reserva 0,32 ms por byte na transmissão DIN, mais 20 ms após o SysEx. A latência real depende da interface. Uma nota já soando pode ignorar a troca. Retrigger começa desligado e reataca apenas as notas do teclado virtual, com possíveis cortes audíveis.
+
+## Edição
+
+- **Synthesis** combina as ondas A e B, Key Follow, seleção das linhas, oitava, detune e envelopes. KF significa Key Follow. As duas ondas ressonantes de uma mesma linha compartilham a variante. A linha fora da seleção continua editável.
+- **Envelopes** amplia os gráficos. Arraste pontos verticalmente para nível e horizontalmente para tempo relativo ou Rate. Nos knobs use arraste, roda, setas, Shift para precisão, duplo clique para recuperar o padrão ou o campo numérico.
+- **Analog** deriva ADSR do patch nativo. Tempo relativo é 99 menos Rate. O DCA usa Level como pico. No DCO, Amount limita Sustain em unidades nativas. Cutoff representa o nível de DCW. Com base positiva, o DCW usa base, pico, sustentação, retorno à base e final zero. Não há calibração em Hz, segundos ou semitons.
+- **Native** expõe oito pares Rate/Level, Sustain opcional e End por envelope. End força nível zero. Alternar a visualização preserva o patch. Um envelope complexo exige **Convert to ADSR** para simplificação. Use Undo para desfazer. Arrastes contam como uma edição.
+- **Modulation** reúne vibrato, detune, Ring e Noise. Em telas pequenas use esta aba para os controles ocultos no painel inferior.
+- **Patch Library** permite criar, gerar aleatoriamente, duplicar, renomear, categorizar, buscar, marcar favoritos e excluir. Save atualiza a entrada atual, inclusive presets iniciais. Duplique primeiro para manter o original. Undo recupera edições da sessão, não desfaz exclusões da biblioteca. Backup exporta os patches salvos em JSON. Import acrescenta cópias do backup ou registros SysEx válidos e seleciona o primeiro. Se o IndexedDB falhar, um aviso indica armazenamento apenas na sessão.
+
+## Protocolo e compatibilidade
+
+O codec mantém as tabelas e conversões do arquivo de referência `cz101-editor-v6-plugin-style.html`. O patch lógico tem 14 bytes globais e duas linhas de 57 bytes. Em cada linha, seis bytes de configuração precedem DCA, DCW e DCO de 17 bytes cada. O arquivo `tests/v6.json` contém os cinco frames gerados diretamente pelas funções makePatch, encode e frame do HTML, na ordem dos presets.
+
+O envio é sempre `F0 44 00 00 7n 20 60 [256 nibbles] F7`, com n de 0 a F, nibble baixo primeiro. O destino 0x60 é temporário. Não há escrita automática em memórias permanentes. O importador reconhece frames concatenados com comando 0x20 e endereço ou resposta 0x30 sem endereço. Arquivos .bin precisam conter esses frames. O cabeçalho é reconstruído para o canal selecionado e destino temporário. Os 128 bytes de origem acompanham o patch importado para preservar campos intactos. Nome, categoria e favorito pertencem ao backup JSON.
+
+A [documentação técnica do Cosmo](https://cosmo-docs.purraudio.dev/presets/sysex.html) corrobora o tamanho e o empacotamento. A [discussão técnica do MIDIApps](https://github.com/krevis/MIDIApps/issues/56) registra a diferença entre resposta e carga. A [compilação do SysExDB](https://www.sysexdb.com/casio/cz-101) descreve lacunas na documentação de solicitação. A leitura direta não foi habilitada porque não foi possível confirmar integralmente a sequência de requisição e resposta para o CZ-101. A entrada serve para monitoramento. As tabelas foram comparadas com o HTML e ainda precisam de verificação independente no aparelho.
+
+## Testes
+
+```sh
+npm run lint
+npm test
+npx playwright install chromium
+npm run e2e
+npm run build
+node tests/smoke.mjs
+```
+
+Vitest executa testes de codec, conversões, histórico, transporte, IndexedDB com fake-indexeddb e componentes com React Testing Library. Playwright inicia o Vite e grava capturas em test-results nas dimensões 1920×1080, 1440×900, 1280×800 e 390×844. Confira as imagens nos dois modos. Os testes de MIDI usam portas simuladas somente no processo de teste.
+
+Como alternativa, `npm run test:local` executa os casos compartilhados com node:test, esbuild, jsdom e React Testing Library. Inclui um dublê de transações em memória. O teste de smoke verifica o DOM e seletores do bundle gerado. Essas verificações não medem layout, IndexedDB real, funcionamento offline no navegador ou recepção no hardware.
+# cz-editor
