@@ -40,7 +40,9 @@ export class Sequencer {
   private timer?: ReturnType<typeof setTimeout>;
   private gate?: ReturnType<typeof setTimeout>;
   private deadline = 0;
-  constructor(private wire: Transport) {}
+  constructor(
+    private wire: Pick<Transport, "on" | "off"> & { readonly output: unknown },
+  ) {}
   input(note: number, velocity: number, id: string) {
     const s = state();
     if (s.liveTranspose && s.head >= 0 && velocity) {
@@ -59,7 +61,7 @@ export class Sequencer {
           notes: [...this.chord].sort((a, b) => a - b),
           velocity: this.velocity,
         },
-        true
+        true,
       );
       this.resetKeys();
     }
@@ -111,7 +113,7 @@ export class Sequencer {
       this.deadline = performance.now() + ms;
     this.timer = setTimeout(
       () => this.tick(),
-      this.deadline - performance.now()
+      this.deadline - performance.now(),
     );
   }
 }

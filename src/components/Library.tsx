@@ -8,6 +8,7 @@ import {
   usePatch,
   useUI,
   useMidi,
+  source,
   ui,
   change,
   bytes,
@@ -59,6 +60,7 @@ async function load(file: File) {
 export function Top() {
   const { tone, past, future } = usePatch(),
     { tones, ready } = useUI(),
+    virtual = useMidi((s) => s.virtual),
     output = useMidi((s) => s.output),
     file = useRef<HTMLInputElement>(null);
   const at = tones.findIndex((x) => x.id === tone.id);
@@ -71,6 +73,19 @@ export function Top() {
         CZ<span>–101</span> <b>EDITOR</b>
       </strong>
       <PanelDiagrams />
+      <div className="soundSource" role="group" aria-label="Sound source">
+        <small>Sound source</small>
+        <HardwareButton aria-pressed={virtual} onClick={() => source(true)}>
+          Virtual
+        </HardwareButton>
+        <HardwareButton
+          title="With Live Send and an output selected, this loads the patch into the temporary CZ buffer"
+          aria-pressed={!virtual}
+          onClick={() => source(false)}
+        >
+          Hardware
+        </HardwareButton>
+      </div>
       <div className="preset">
         <HardwareButton
           disabled={!tones.length}

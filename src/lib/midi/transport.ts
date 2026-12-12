@@ -1,17 +1,19 @@
+import { Notes } from "../audio/notes";
 import { currentSoundRequest } from "../cz101/codec";
 import { Scheduler } from "./scheduler";
-export class Transport {
+export class Transport extends Notes {
   output?: MIDIOutput;
   channel = 0;
-  hold = false;
+
   retrigger = false;
-  voiceLimit = () => 8;
-  notes = new Map<number, Set<string>>();
+
   private until = 0;
   constructor(
     private report: (msg: string) => void,
-    private activity: (notes: number[]) => void,
-  ) {}
+    activity: (notes: number[]) => void,
+  ) {
+    super(activity);
+  }
   scheduler = new Scheduler(
     () => this.until,
     (data) => {
@@ -46,43 +48,14 @@ export class Transport {
     this.scheduler.cancel(true);
     return Number.isFinite(this.send(currentSoundRequest()));
   }
-  on(n: number, id: string, velocity = 100) {
-    const held = this.notes.get(n);
-    if (held) {
-      if (id !== "seq" && this.hold && held.has("latched"))
-        this.off(n, "latched");
-      else {
-        held.add(id);
-      }
-      return;
-    }
-    while (this.notes.size >= this.voiceLimit()) {
-      const oldest = this.notes.keys().next().value;
-      if (oldest === undefined) break;
-      this.off(oldest, "", true);
-    }
-    if (Number.isFinite(this.send([144 + this.channel, n, velocity]))) {
-      this.notes.set(n, new Set([id]));
-      this.activity([...this.notes.keys()]);
-    }
+  protected start(n: number, v: number) {
+    return Number.isFinite(this.send([144 + this.channel, n, v]));
   }
-  off(n: number, id: string, force = false) {
-    const held = this.notes.get(n);
-    if (!held) return;
-    if (!force && !held.has(id)) return;
-    held.delete(id);
-    if (
-      !force &&
-      this.hold &&
-      id !== "seq" &&
-      id !== "latched" &&
-      id !== "test"
-    )
-      held.add("latched");
-    if (!force && held.size) return;
+  protected end(n: number) {
     this.send([128 + this.channel, n, 0]);
-    this.notes.delete(n);
-    this.activity([...this.notes.keys()]);
+  }
+  sustain(down: boolean) {
+    if (this.output) this.send([176 + this.channel, 64, down ? 127 : 0]);
   }
   bend(v: number) {
     this.send([224 + this.channel, v & 127, v >> 7]);

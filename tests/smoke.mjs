@@ -40,5 +40,74 @@ assert.deepEqual(
   await readFile("public" + asset),
 );
 assert((await readFile("dist/sw.js", "utf8")).includes(asset));
+// Deliver the UI messages to the real built processor with a mock Web Audio host.
+let Processor,
+  processor,
+  closed = false;
+window.AudioContext = class {
+  state = "running";
+  audioWorklet = {
+    async addModule(url) {
+      assert.match(url, /^\/assets\/processor-/);
+      assert((await readFile("dist/sw.js", "utf8")).includes(url));
+      const source = await readFile("dist" + url, "utf8");
+      new Function(
+        "AudioWorkletProcessor",
+        "registerProcessor",
+        "sampleRate",
+        source,
+      )(
+        class {
+          port = {};
+        },
+        (name, ctor) => {
+          assert.equal(name, "cz-pd");
+          Processor = ctor;
+        },
+        44100,
+      );
+    },
+  };
+  close() {
+    closed = true;
+  }
+};
+window.AudioWorkletNode = class {
+  constructor() {
+    processor = new Processor();
+    this.port = {
+      postMessage: (data) =>
+        processor.port.onmessage({ data: structuredClone(data) }),
+      close() {},
+    };
+  }
+  connect() {}
+  disconnect() {}
+};
+const [virtual, hardware] = doc.querySelectorAll(".soundSource button");
+assert.equal(virtual.getAttribute("aria-pressed"), "true");
+const key = (type) =>
+  window.dispatchEvent(
+    new window.KeyboardEvent(type, { key: "a", code: "KeyA" }),
+  );
+key("keydown");
+for (let i = 0; i < 100 && !processor; i++)
+  await new Promise((r) => setTimeout(r, 10));
+assert(processor, "worklet loading");
+const block = new Float32Array(128);
+function render(blocks) {
+  for (let i = 0; i < blocks; i++) processor.process([], [[block]]);
+  return Math.max(...block.map(Math.abs));
+}
+assert(render(32) > 0.005);
+key("keyup");
+assert.equal(render(800), 0);
+key("keydown");
+assert(render(40) > 0.005);
+hardware.click();
+assert(closed);
+assert.equal(render(1), 0);
 window.close();
-console.log("Production DOM and CSS selectors OK");
+console.log(
+  "Production DOM, CSS and worklet audio with mock Web Audio host OK",
+);

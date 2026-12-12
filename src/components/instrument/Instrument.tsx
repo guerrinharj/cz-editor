@@ -43,7 +43,9 @@ export function useKeys() {
     external = useMidi((s) => s.external);
   return new Set([
     ...external,
-    ...[...local, ...notes].map((n) => n - oct + 48),
+    ...[...local.filter((n) => !external.includes(n)), ...notes].map(
+      (n) => n - oct + 48,
+    ),
   ]);
 }
 function Fallback() {

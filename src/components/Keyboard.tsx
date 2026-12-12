@@ -1,5 +1,14 @@
 import { HardwareSlider, HardwareButton, HardwareLabel } from "./Hardware";
-import { panic, pitch, midi, useMidi, wire, send, route } from "../store";
+import {
+  panic,
+  pitch,
+  midi,
+  useMidi,
+  virtual,
+  wire,
+  send,
+  route,
+} from "../store";
 import { seq, clamp } from "../lib/cz101/model";
 import { HardwareToggle, HardwareSelector } from "./Controls";
 import { Scope } from "./Scope";
@@ -18,9 +27,10 @@ export function Channel() {
 export function Keyboard() {
   const oct = useMidi((s) => s.oct),
     hold = useMidi((s) => s.hold),
+    hardware = useMidi((s) => !s.virtual),
     retrigger = useMidi((s) => s.retrigger),
     live = useMidi((s) => s.live),
-    output = useMidi((s) => s.output);
+    output = useMidi((s) => !s.virtual && s.output);
   const bend = useMidi((s) => s.bend);
   function shift(delta: number) {
     panic();
@@ -28,7 +38,7 @@ export function Keyboard() {
   }
   return (
     <footer>
-      {retrigger && (
+      {hardware && retrigger && (
         <div className="caution">
           Held voices may ignore edits. Retrigger restarts notes and may cause
           audible cuts.
@@ -59,7 +69,7 @@ export function Keyboard() {
             label="Hold"
             on={hold}
             set={(v) => {
-              wire.hold = v;
+              virtual.hold = wire.hold = v;
               if (!v) panic();
               midi({ hold: v });
             }}
@@ -82,6 +92,7 @@ export function Keyboard() {
             Send
           </HardwareButton>
           <HardwareToggle
+            disabled={!hardware}
             label="Live Send"
             on={live}
             set={(v) => {
@@ -92,6 +103,7 @@ export function Keyboard() {
           />
           <div title="Restarts held notes after SysEx. May cause audible gaps.">
             <HardwareToggle
+              disabled={!hardware}
               label="Retrigger"
               on={retrigger}
               set={(v) => {

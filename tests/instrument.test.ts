@@ -16,6 +16,7 @@ import {
 } from "../src/components/instrument/playing";
 import { Transport } from "../src/lib/midi/transport";
 import {
+  source,
   wire,
   listen,
   midi,
@@ -145,6 +146,7 @@ test("external channel drives key state without echo, Hold, panic and polyphony"
     send: (d: number[]) => messages.push(d),
   } as MIDIOutput;
   midi({ inputs: [input], outputs: [output] });
+  source(false);
   route("o", 0);
   listen("i");
   const rx = (...data: number[]) =>

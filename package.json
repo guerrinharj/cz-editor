@@ -10,7 +10,8 @@
     "test": "vitest run tests/*.test.*",
     "e2e": "playwright test",
     "format": "prettier --write src tests",
-    "test:local": "node tests/local.mjs"
+    "test:local": "node tests/local.mjs",
+    "audio": "node tools/audio.mjs"
   },
   "dependencies": {
     "react": "19.2.4",

@@ -3,7 +3,12 @@ import { defaults, library, raw, type Tone } from "./lib/storage";
 import { Sequencer, useSeq } from "./lib/midi/sequencer";
 import { currentSoundReply, decode, frame } from "./lib/cz101/codec";
 import { kinds, type Patch } from "./lib/cz101/model";
-import { Transport, hex } from "./lib/midi/transport";
+import {
+  VirtualCZEngine,
+  HardwareCZEngine,
+  type SynthEngine,
+} from "./lib/audio/engines";
+import { hex } from "./lib/midi/transport";
 import { connect } from "./lib/midi/connection";
 export const usePatch = create(() => ({
   tone: defaults[0],
@@ -19,6 +24,8 @@ export const useUI = create(() => ({
 }));
 export const ui = useUI.setState;
 export const useMidi = create(() => ({
+  virtual: true,
+  glide: 0,
   outputs: [] as MIDIOutput[],
   inputs: [] as MIDIInput[],
   input: "",
@@ -47,13 +54,41 @@ export function report(msg: string) {
   }));
   if (msg.startsWith("Error")) ui({ notice: msg });
 }
-export const wire = new Transport(report, (notes) => midi({ notes }));
+export const wire = new HardwareCZEngine(report, (notes) => midi({ notes }));
 wire.voiceLimit = () => (usePatch.getState().tone.patch.mode >= 2 ? 4 : 8);
+export const virtual = new VirtualCZEngine(
+  usePatch.getState().tone.patch,
+  (local) => midi({ local }),
+  (msg) => report("Error · Audio · " + msg),
+);
+export const engine = (): SynthEngine =>
+  useMidi.getState().virtual ? virtual : wire;
+export function source(isVirtual: boolean) {
+  const s = useMidi.getState();
+  if (s.virtual !== isVirtual) {
+    sequencer.stop();
+    if (s.virtual) virtual.dispose();
+    else wire.dispose();
+    midi({ virtual: isVirtual });
+    route(s.output, s.channel);
+    if (!isVirtual) send();
+  }
+  if (isVirtual) void virtual.initialize();
+}
+usePatch.subscribe((s, prev) => {
+  if (s.tone.patch !== prev.tone.patch) virtual.loadPatch(s.tone.patch);
+});
 export function pitch(value: number) {
-  if (wire.output) wire.bend(value);
+  if (useMidi.getState().virtual || wire.output) engine().bend(value);
   midi({ bend: value });
 }
-export const sequencer = new Sequencer(wire);
+export const sequencer = new Sequencer({
+  get output() {
+    return useMidi.getState().virtual || wire.output;
+  },
+  on: (n, id, v) => engine().on(n, id, v),
+  off: (n, id) => engine().off(n, id),
+});
 const inputNotes = new Set<number>();
 wire.scheduler.playing = () =>
   wire.notes.size > 0 || inputNotes.size > 0 || useSeq.getState().head >= 0;
@@ -77,11 +112,11 @@ export function panic() {
   resetKeys();
   inputNotes.clear();
   sequencer.stop();
-  wire.panic();
+  engine().panic();
 }
 export function keyboardOn(n: number, id: string) {
   sequencer.input(n, 100, id);
-  if (wire.output) wire.on(n, id);
+  if (useMidi.getState().virtual || wire.output) engine().on(n, id);
   else {
     if (!latched.delete(n)) localKeys.set(id, n);
     showLocal();
@@ -89,7 +124,7 @@ export function keyboardOn(n: number, id: string) {
 }
 export function keyboardOff(n: number, id: string) {
   sequencer.input(n, 0, id);
-  wire.off(n, id);
+  engine().off(n, id);
   if (localKeys.delete(id)) {
     if (wire.hold) latched.add(n);
     showLocal();
@@ -130,6 +165,11 @@ function receive(data: Uint8Array) {
   ) {
     if (data[0] >= 144 && data[2]) inputNotes.add(data[1]);
     else inputNotes.delete(data[1]);
+    if (useMidi.getState().virtual) {
+      const id = "in" + data[1];
+      if (data[0] >= 144 && data[2]) virtual.on(data[1], id, data[2]);
+      else virtual.off(data[1], id);
+    }
     midi({ external: [...inputNotes] });
     sequencer.input(data[1], data[0] < 144 ? 0 : data[2], "in" + data[1]);
   }
@@ -141,9 +181,20 @@ function receive(data: Uint8Array) {
     inputNotes.clear();
     midi({ external: [] });
     sequencer.resetKeys();
+    if (useMidi.getState().virtual) panic();
   }
-  if (data.length === 3 && data[0] === 224 + wire.channel)
-    midi({ bend: data[1] + 128 * data[2] });
+  if (data.length === 3 && data[0] === 224 + wire.channel) {
+    const bend = data[1] + 128 * data[2];
+    midi({ bend });
+    if (useMidi.getState().virtual) virtual.bend(bend);
+  }
+  if (
+    data.length === 3 &&
+    data[0] === 176 + wire.channel &&
+    data[1] === 64 &&
+    useMidi.getState().virtual
+  )
+    virtual.sustain(data[2] >= 64);
   if (!useMidi.getState().reading) return;
   const base = currentSoundReply(data);
   if (!base) return;
@@ -174,8 +225,10 @@ export function send(force = false, vibrato = false) {
     !useMidi.getState().reading &&
     wire.output &&
     (force || useMidi.getState().live)
-  )
-    wire.scheduler.queue(bytes(), force, vibrato);
+  ) {
+    const { patch, base } = usePatch.getState().tone;
+    wire.loadPatch(patch, base, force, vibrato);
+  }
 }
 let dragging = false,
   recorded = false;
@@ -251,11 +304,16 @@ export function route(output: string, channel: number) {
   sequencer.stop();
   inputNotes.clear();
   resetKeys();
-  wire.route(device, channel);
+  virtual.panic();
+  wire.route(useMidi.getState().virtual ? undefined : device, channel);
   midi({ output: device?.id ?? "", channel });
 }
 let listening: MIDIInput | undefined;
 export function listen(id: string) {
+  if (useMidi.getState().virtual) {
+    panic();
+    if (id) void virtual.initialize();
+  }
   inputNotes.clear();
   cancelRead();
   sequencer.stop();
@@ -278,8 +336,9 @@ export async function enable() {
         );
       const s = useMidi.getState();
       midi({ outputs, inputs });
-      if (wire.output && !outputs.includes(wire.output)) {
-        route("", s.channel);
+      if (s.output && !outputs.some((p) => p.id === s.output)) {
+        if (s.virtual) midi({ output: "" });
+        else route("", s.channel);
         report("Error · MIDI disconnected");
       }
       if (listening && !inputs.includes(listening)) listen("");

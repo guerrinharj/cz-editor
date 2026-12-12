@@ -1,8 +1,8 @@
 # CZ-101 Editor
 
-Editor local de timbres do Casio CZ-101 para Chrome e Edge. O áudio sai do sintetizador. Sem uma interface MIDI, é possível editar os seis envelopes, importar bancos, organizar a biblioteca e exportar patches.
+Editor local de timbres do Casio CZ-101 para Chrome e Edge. O modo Virtual produz áudio localmente. O modo Hardware controla o instrumento físico. Ambos usam os mesmos seis envelopes, presets, arquivos SysEx e histórico.
 
-React, TypeScript estrito, Zustand, Vite, CSS Modules, SVG, Web MIDI e IndexedDB. A aplicação não usa servidor de dados, contas ou fontes externas.
+React, TypeScript estrito, Zustand, Vite, CSS Modules, SVG, Web Audio com AudioWorklet, Web MIDI e IndexedDB. A aplicação não usa servidor de dados, contas ou fontes externas.
 
 ## Desenvolvimento
 
@@ -24,10 +24,18 @@ O build verifica os tipos, gera os arquivos estáticos em `dist/` e cria um serv
 
 Para publicar na Vercel, importe a raiz do projeto como Vite. O arquivo `vercel.json` define o build e a saída `dist`. Use a URL HTTPS da implantação. Cada domínio e perfil de navegador mantém uma biblioteca própria. Exporte um backup antes de mudar de origem ou apagar os dados do navegador.
 
+## Sound source
+
+**Virtual** inicia selecionado. Toque o CZ 3D ou pressione A para abrir o áudio. Para usar só uma controladora, escolha a entrada em Settings e pressione Virtual se o navegador aguardar um gesto. Use HTTPS ou localhost. O primeiro carregamento é assíncrono e só as notas ainda pressionadas ou retidas são tocadas quando o processador fica pronto. Portamento em Settings controla o tempo por oitava somente no motor virtual. O valor zero desliga o efeito. O pedal CC64 atua no canal selecionado.
+
+**Hardware** fecha o áudio local. Se já houver saída selecionada e Live Send estiver ligado, a troca envia o timbre atual ao buffer temporário. Para ler o som do CZ sem substituí-lo, escolha Hardware antes de configurar a saída ou desligue Live Send no modo Hardware antes de voltar ao Virtual. Se selecionar a saída depois de entrar em Hardware, use Send para carregar o timbre. O editor mantém o patch, interrompe a sequência, solta as notas e centraliza o bend nas trocas. Conectar ou desconectar um cabo não muda o motor.
+
+Veja [DSP, referências e validação offline](AUDIO.md) para comparar os cinco timbres em WAV, FFT e SVG.
+
 ## Conexão e teste
 
 1. Ligue MIDI OUT da interface ao MIDI IN do Casio. Para monitorar mensagens de retorno, ligue MIDI OUT do Casio ao MIDI IN da interface. Use uma interface com suporte a SysEx e monitore a saída de áudio do instrumento.
-2. Em **Settings**, clique em **Connect MIDI** e permita SysEx. Selecione explicitamente a saída, a entrada opcional e o canal do CZ entre 1 e 16. A seleção explícita evita o envio acidental a outra porta.
+2. Selecione **Hardware**. Em **Settings**, clique em **Connect MIDI** e permita SysEx. Selecione explicitamente a saída, a entrada opcional e o canal do CZ entre 1 e 16. A seleção explícita evita o envio acidental a outra porta.
 3. Use **Test C** para verificar notas. Escolha **Init Tone**, clique em **Send** e confira a resposta do instrumento. A indicação MIDI OUT identifica a porta selecionada. TX conta envios agendados e não confirma a recepção.
 4. Toque pelo mouse, toque multitoque ou pelas teclas `A W S E D F T G Y H U J K`. Use + e − para transpor. Hold mantém a nota até o segundo toque ou até desativá-lo. Panic solta as notas registradas, envia CC 123 e centraliza o bend. Se o cabo for retirado antes do Note Off, a mensagem pode não chegar.
 5. Live Send começa ligado. Mova um knob continuamente e acompanhe o monitor. O intervalo inicial é 250 ms. Há opções de 125, 250, 500 e 1000 ms. A preferência fica no localStorage. Se houver falhas de recepção, aumente o intervalo.
@@ -46,7 +54,7 @@ Notas recebidas na entrada e canal selecionados animam as teclas sem retransmiss
 
 ## Onda geral e proteção do vibrato
 
-O display no painel inferior desenha uma nota de referência do ataque ao final, incluindo as linhas selecionadas, seus envelopes, detune, vibrato, Ring e Noise. É uma estimativa visual com tempo relativo e distorção aproximada. A entrada MIDI não contém amostras de áudio. O gráfico não representa uma medição do CZ nem a soma de todas as notas de um acorde.
+Durante a reprodução virtual, **Virtual · Out** mostra a saída mono do motor, inclusive acordes, com escala visual ajustável automaticamente. Em repouso e no modo Hardware, o display no painel inferior desenha uma nota de referência do ataque ao final, incluindo as linhas selecionadas, seus envelopes, detune, vibrato, Ring e Noise. É uma estimativa visual com tempo relativo e distorção aproximada. A entrada MIDI não contém amostras de áudio. O gráfico não representa uma medição do CZ nem a soma de todas as notas de um acorde.
 
 Selecione Vibrato e arraste no gráfico para mudar Rate na horizontal e Depth na vertical. Em DCW 1 ou DCW 2, os eixos controlam Cutoff e Amount. Envelopes DCW complexos ficam protegidos e exigem edição em Native ou conversão explícita. Em Mod, selecione o terço esquerdo, central ou direito para Off, Ring ou Noise. Ring requer duas linhas ativas.
 
@@ -79,7 +87,7 @@ O pedido de leitura usa F0 44 00 00 70 10 60 70 31 F7. O Web MIDI exige F7 para 
 
 A grade tem de 1 a 32 passos. Clique em um passo para editar nota, velocidade ou gate. Para usar o teclado físico, configure a entrada MIDI e o mesmo canal do CZ. Ative Step Rec, toque um acorde e solte todas as teclas para avançar. Rest insere silêncio e Tie prolonga o passo anterior. A entrada MIDI não é retransmitida durante a gravação. O teclado virtual permite programar sem hardware.
 
-Play exige saída MIDI. Key transpose usa o dó central MIDI 60 como referência durante a reprodução. Stop, Panic, perda de foco e troca de rota interrompem a sequência. O relógio é interno e o tráfego SysEx pode atrasar eventos MIDI. O padrão fica em memória até recarregar a página e não faz parte do SysEx ou do backup de patches.
+Play usa o motor ativo. Em Hardware exige saída MIDI. Key transpose usa o dó central MIDI 60 como referência durante a reprodução. Stop, Panic, perda de foco e troca de rota interrompem a sequência. O relógio é interno e o tráfego SysEx pode atrasar eventos MIDI. O padrão fica em memória até recarregar a página e não faz parte do SysEx ou do backup de patches.
 
 ## Testes
 

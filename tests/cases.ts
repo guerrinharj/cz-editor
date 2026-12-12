@@ -21,6 +21,7 @@ import {
   listen,
   route,
   useMidi,
+  source,
   wire,
   readCurrent,
   sequencer,
@@ -71,7 +72,7 @@ export function suite(test: Test) {
         sent.push(d[0]);
         return now;
       },
-      () => now
+      () => now,
     );
     q.playing = () => playing;
     q.onVibratoPending = (v) => pending.push(v);
@@ -116,7 +117,7 @@ export function suite(test: Test) {
       assert.deepEqual([...frame(bytes)], fixtures[i]);
       assert.deepEqual(decode(bytes), patch);
       assert.deepEqual(parse(frame(bytes)), [bytes]);
-    })
+    }),
   );
   test("unmodified bytes and independent fields", () => {
     const b = Uint8Array.from({ length: 128 }, (_, i) => 255 - i);
@@ -149,11 +150,11 @@ export function suite(test: Test) {
       assert.deepEqual(nativeAnalog(p, k), env);
       const e = nativeAnalog(
         { ...p, cut: 45, peak: 21, amount: 98, s: 99, a: -4, r: 100 },
-        k
+        k,
       );
       assert.deepEqual(
         e.l.slice(0, e.e + 1),
-        k === "DCW" ? [45, 99, 99, 45, 0] : [21, 21, 0]
+        k === "DCW" ? [45, 99, 99, 45, 0] : [21, 21, 0],
       );
       assert.equal(e.r[0], 99);
       assert.equal(e.r[k === "DCW" ? 3 : 2], 0);
@@ -214,7 +215,7 @@ export function suite(test: Test) {
     } as MIDIOutput;
     const t = new Transport(
       () => {},
-      () => {}
+      () => {},
     );
     t.route(out, 0);
     t.on(60, "key");
@@ -250,7 +251,7 @@ export function suite(test: Test) {
         sent.push([now, d[0]]);
         return now;
       },
-      () => now
+      () => now,
     );
     q.interval = 125;
     for (; now <= 330; now += 10) q.queue(Uint8Array.of(now / 10));
@@ -276,7 +277,7 @@ export function suite(test: Test) {
     } as MIDIOutput;
     const t = new Transport(
       () => {},
-      () => {}
+      () => {},
     );
     t.route(out, 1);
     t.hold = true;
@@ -291,14 +292,14 @@ export function suite(test: Test) {
           assert.equal(t.notes.size, 0);
           assert.deepEqual(
             sent.map((x) => x.d[0]),
-            [145, 129, 240, 145, 129, 177, 225]
+            [145, 129, 240, 145, 129, 177, 225],
           );
           assert.ok(sent[3].t - sent[2].t >= 104);
           resolve();
         } catch (e) {
           reject(e);
         }
-      }, 40)
+      }, 40),
     );
   });
   test("Live Send delivers the last state automatically during a gesture", async () => {
@@ -311,6 +312,7 @@ export function suite(test: Test) {
     } as MIDIOutput;
     const wait = (ms: number) =>
       new Promise((resolve) => setTimeout(resolve, ms));
+    source(false);
     wire.route(out, 0);
     wire.scheduler.interval = 125;
     try {
@@ -361,11 +363,12 @@ export function suite(test: Test) {
     try {
       await assert.rejects(
         connect(() => {}),
-        /denied/
+        /denied/,
       );
       access.sysexEnabled = true;
       await enable();
       listen("i");
+      source(false);
       route("o", 0);
       input.onmidimessage!({ data: [144, 60, 100] });
       assert.equal(useMidi.getState().log[0], "RX 90 3C 64");

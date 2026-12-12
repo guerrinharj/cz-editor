@@ -11,7 +11,7 @@ import {
   kinds,
   offsets,
 } from "./model";
-function curve(n: number, kind: string) {
+export function curve(n: number, kind: string) {
   if (kind === "rate") {
     if (n < 32) return (n + 1) * 32;
     if (n < 48) return 0x460 + (n - 32) * 64;

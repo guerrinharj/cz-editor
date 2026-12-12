@@ -5,6 +5,7 @@ import { OrthographicCamera, Object3D } from "three";
 import { controls, amplitude } from "../src/components/instrument/gestures";
 import { Instrument } from "../src/components/instrument/Instrument";
 import {
+  source,
   wire,
   useMidi,
   usePatch,
@@ -23,6 +24,7 @@ test("canvas input · multitouch, drag, pitch return, fader, undo and preset", (
     send: (d: number[]) => messages.push(d),
   } as MIDIOutput;
   midi({ outputs: [out], live: false });
+  source(false);
   route("o", 0);
   const canvas = document.createElement("canvas");
   canvas.setPointerCapture = () => {};

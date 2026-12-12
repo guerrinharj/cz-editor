@@ -161,16 +161,22 @@ export function HardwareSelector({
   );
 }
 export function HardwareToggle({
+  disabled,
   label,
   on,
   set,
 }: {
   label: string;
+  disabled?: boolean;
   on: boolean;
   set: (v: boolean) => void;
 }) {
   return (
-    <HardwareButton aria-pressed={on} onClick={() => set(!on)}>
+    <HardwareButton
+      disabled={disabled}
+      aria-pressed={on}
+      onClick={() => set(!on)}
+    >
       {label}
     </HardwareButton>
   );

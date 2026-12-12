@@ -1,6 +1,6 @@
 import { HardwareLCD } from "./Hardware";
-import { useState, useMemo, type PointerEvent } from "react";
-import { usePatch, useMidi, edit, begin, finish } from "../store";
+import { useEffect, useRef, useState, useMemo, type PointerEvent } from "react";
+import { virtual, usePatch, useMidi, edit, begin, finish } from "../store";
 import { clamp } from "../lib/cz101/model";
 import { scopePath } from "../lib/cz101/scope";
 import { analogParams, nativeAnalog } from "../lib/cz101/analog";
@@ -8,7 +8,51 @@ import { analogParams, nativeAnalog } from "../lib/cz101/analog";
 export function Scope() {
   const tone = usePatch((s) => s.tone),
     p = tone.patch;
-  const path = useMemo(() => scopePath(p), [p]);
+  const active = useMidi((s) => s.virtual && s.local.length > 0);
+  const [live, setLive] = useState(false);
+  const trace = useRef<SVGPathElement>(null);
+  const path = useMemo(() => (live ? "" : scopePath(p)), [p, live]);
+  useEffect(() => {
+    if (!active && !live) return;
+    const samples = new Float32Array(2048);
+    const timer = setInterval(() => {
+      if (!useMidi.getState().virtual || !virtual.waveform(samples)) {
+        setLive(false);
+        return;
+      }
+      let peak = 0,
+        start = 0;
+      for (let i = 0; i < samples.length; i++) {
+        peak = Math.max(peak, Math.abs(samples[i]));
+        if (
+          !start &&
+          i > 0 &&
+          i < 1024 &&
+          samples[i - 1] < 0 &&
+          samples[i] >= 0
+        )
+          start = i;
+      }
+      if (!active && peak < 0.00001) {
+        setLive(false);
+        return;
+      }
+      if (!live) {
+        setLive(true);
+        return;
+      }
+      const scale = 46 / Math.max(0.08, peak);
+      let d = "";
+      for (let i = 0; i <= 960; i += 3)
+        d +=
+          (i ? "L" : "M") +
+          i +
+          " " +
+          (50 - scale * samples[start + i]).toFixed(1);
+      trace.current?.setAttribute("d", d);
+    }, 40);
+    return () => clearInterval(timer);
+  }, [active, live]);
   const tx = useMidi((s) => s.tx),
     waiting = useMidi((s) => s.vibPending);
   const [tool, choose] = useState("Vibrato");
@@ -51,7 +95,13 @@ export function Scope() {
     <HardwareLCD className="scope">
       <div>
         <strong>{tone.name}</strong>
-        <small>{waiting ? "VIB PENDING" : "PREVIEW · TX " + tx}</small>
+        <small>
+          {live
+            ? "VIRTUAL · OUT"
+            : waiting
+              ? "VIB PENDING"
+              : "PREVIEW · TX " + tx}
+        </small>
       </div>
       <svg
         role="img"
@@ -69,9 +119,12 @@ export function Scope() {
         }}
         onLostPointerCapture={finish}
       >
-        <title>Estimated single note · {hint}</title>
+        <title>
+          {live ? "Virtual audio" : "Estimated single note"} · {hint}
+        </title>
         <path d="M0 50H960" stroke="var(--lcd-ink)" strokeDasharray="4 6" />
         <path
+          ref={trace}
           d={path}
           stroke="currentColor"
           strokeWidth="1.5"

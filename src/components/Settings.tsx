@@ -1,5 +1,7 @@
 import { HardwareButton, HardwareLabel } from "./Hardware";
 import {
+  virtual,
+  engine,
   readCurrent,
   cancelRead,
   useMidi,
@@ -14,11 +16,32 @@ export function Settings() {
   const s = useMidi();
   return (
     <article>
+      {s.virtual && (
+        <div className="tools">
+          <HardwareLabel>
+            Virtual portamento · {s.glide ? s.glide + " ms/oct" : "Off"}{" "}
+            <input
+              aria-label="Portamento"
+              type="range"
+              min={0}
+              max={2000}
+              step={10}
+              value={s.glide}
+              onChange={(e) => {
+                const glide = +e.target.value;
+                midi({ glide });
+                virtual.portamento(glide / 1000);
+              }}
+            />
+          </HardwareLabel>
+          For MIDI input, press Virtual to enable browser audio.
+        </div>
+      )}
       <h2>MIDI / SysEx</h2>
       <p>
-        VIB PENDING · Vibrato edits wait for note release and sequencer stop.
-        Connect MIDI IN to detect keys played on the CZ. Send manually to
-        override.
+        Hardware only · VIB PENDING · Vibrato edits wait for note release and
+        sequencer stop. Connect MIDI IN to detect keys played on the CZ. Send
+        manually to override.
       </p>
       <div className="tools">
         <HardwareButton onClick={enable}>Connect MIDI</HardwareButton>
@@ -67,11 +90,12 @@ export function Settings() {
           </select>
         </HardwareLabel>
         <HardwareButton
-          disabled={!s.output}
+          disabled={!s.virtual && !s.output}
           onClick={() => {
             const n = s.oct + 12;
-            wire.on(n, "test");
-            setTimeout(() => wire.off(n, "test"), 500);
+            const target = engine();
+            target.on(n, "test");
+            setTimeout(() => target.off(n, "test"), 500);
           }}
         >
           Test C
@@ -79,7 +103,7 @@ export function Settings() {
       </div>
       <div className="tools">
         <HardwareButton
-          disabled={!s.input || !s.output || s.channel !== 0}
+          disabled={s.virtual || !s.input || !s.output || s.channel !== 0}
           onClick={s.reading ? cancelRead : readCurrent}
         >
           {s.reading ? "Cancel read" : "Read current patch"}
@@ -98,12 +122,15 @@ export function Settings() {
         the switch position.
       </p>
       <p>
-        Audio comes from the CZ-101. Play A W S E D F T G Y H U J K. A selected
-        output does not confirm hardware reception.
+        {s.virtual
+          ? "Browser audio · Send and Read require Hardware."
+          : "Audio comes from the CZ-101."}{" "}
+        Play A W S E D F T G Y H U J K. A selected output does not confirm
+        hardware reception.
       </p>
       <p>
-        Held voices may ignore patch changes. Retrigger restarts virtual notes
-        after SysEx and can cause audible cuts.
+        Hardware voices may ignore patch changes. Retrigger restarts keyboard
+        notes after SysEx and can cause audible cuts.
       </p>
       <p>
         Analog time is relative. Cutoff maps to DCW level. Pitch uses native

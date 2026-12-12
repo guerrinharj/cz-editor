@@ -51,3 +51,39 @@ test("LCD alphabet, digits and live preset synchronization", () => {
   const display = view.container.querySelectorAll(".patchDisplay .matrix path");
   expect(display[1].getAttribute("d")).toBe(matrixPath(defaults[1].name));
 });
+
+test("sound source LED and real waveform tap follow the virtual output", async () => {
+  const { vi } = await import("vitest");
+  const { virtual, midi } = await import("../src/store");
+  vi.useFakeTimers();
+  const tap = vi.spyOn(virtual, "waveform").mockImplementation((samples) => {
+    samples.fill(0.125);
+    return true;
+  });
+  const { act } = await import("@testing-library/react");
+  try {
+    const view = render(<App />);
+    const btn = view.getByRole("button", { name: "Virtual" });
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    const svg = view.getByRole("img", { name: "Synth waveform preview" });
+    act(() => midi({ local: [60] }));
+    act(() => {
+      vi.advanceTimersByTime(45);
+    });
+    act(() => {
+      vi.advanceTimersByTime(45);
+    });
+    expect(
+      svg.querySelector('path[stroke="currentColor"]')?.getAttribute("d"),
+    ).toContain("M0 4.0");
+    fireEvent.click(view.getByRole("button", { name: "Hardware" }));
+    act(() => {
+      vi.advanceTimersByTime(45);
+    });
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+  } finally {
+    tap.mockRestore();
+    midi({ virtual: true, local: [] });
+    vi.useRealTimers();
+  }
+});

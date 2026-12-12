@@ -10,7 +10,7 @@ const set = useSeq.setState;
 export function SequencerPanel() {
   const s = useSeq(),
     step = s.steps[s.cursor];
-  const output = useMidi((m) => m.output),
+  const output = useMidi((m) => m.virtual || m.output),
     input = useMidi((m) => m.input);
   return (
     <article className="sequencer">

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
-import fixtures from "./v6.json";
+import { readFileSync } from "node:fs";
+const fixtures: number[][] = JSON.parse(readFileSync("tests/v6.json", "utf8"));
 import { readFile } from "node:fs/promises";
 for (const [width, height] of [
   [1920, 1080],
@@ -138,6 +139,7 @@ test("Web MIDI live send, drag and polyphonic keyboard", async ({ page }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("Settings").click();
+  await button("Hardware").click();
   await button("Connect MIDI").click();
   await page.getByLabel("Output").selectOption("out");
   await button("Modulation").click();
@@ -193,4 +195,44 @@ test("Web MIDI live send, drag and polyphonic keyboard", async ({ page }) => {
       [128, 52, 0],
     ]),
   );
+});
+
+test("Virtual audio reaches Web Audio without MIDI and stops on Hardware", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const connect = AudioWorkletNode.prototype.connect;
+    Object.defineProperty(AudioWorkletNode.prototype, "connect", {
+      value: function (this: AudioWorkletNode, destination: AudioNode) {
+        const analyser = this.context.createAnalyser();
+        connect.call(this, analyser);
+        Object.assign(window, { meter: analyser });
+        return Reflect.apply(connect, this, [destination]);
+      },
+    });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Virtual", exact: true }).click();
+  await page.keyboard.down("a");
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const meter = (window as Window & { meter?: AnalyserNode }).meter;
+        if (!meter) return 0;
+        const data = new Float32Array(meter.fftSize);
+        meter.getFloatTimeDomainData(data);
+        return Math.max(...data);
+      }),
+    )
+    .toBeGreaterThan(0.005);
+  await page.getByRole("button", { name: "Hardware", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as Window & { meter?: AnalyserNode }).meter?.context.state,
+      ),
+    )
+    .toBe("closed");
+  await page.keyboard.up("a");
 });

@@ -1233,3 +1233,48 @@ pre {
     --dial: 28px;
   }
 }
+.soundSource {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 7px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.soundSource small {
+  grid-column: 1/-1;
+  color: var(--gold);
+  text-transform: uppercase;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  line-height: 1;
+}
+.soundSource .cap {
+  font-size: 10px;
+  padding-inline: 5px;
+  height: 21px;
+}
+@media (max-width: 1400px) {
+  header .diagrams {
+    display: none;
+  }
+}
+@media (min-width: 741px) and (max-width: 1000px) {
+  header {
+    flex-wrap: wrap;
+  }
+  .soundSource .cap {
+    font-size: 9px;
+    padding-inline: 2px;
+  }
+}
+@media (max-width: 740px) {
+  .soundSource {
+    grid-column: 1/-1;
+    grid-template-columns: auto 1fr 1fr;
+    align-items: center;
+    order: 1;
+  }
+  .soundSource small {
+    grid-column: auto;
+  }
+}

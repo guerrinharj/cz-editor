@@ -23,6 +23,17 @@ const { outputFiles } = await build({
     resolveDir: process.cwd(),
   },
   bundle: true,
+  define: { "import.meta.env.DEV": "true" },
+  plugins: [
+    {
+      name: "worklet",
+      setup(b) {
+        b.onLoad({ filter: /processor\.ts$/ }, () => ({
+          contents: 'export default "unused"',
+        }));
+      },
+    },
+  ],
   platform: "node",
   packages: "external",
   jsx: "automatic",
@@ -33,7 +44,7 @@ const { outputFiles } = await build({
 const mod = { exports: {} };
 new Function("module", "require", outputFiles[0].text)(
   mod,
-  createRequire(import.meta.url)
+  createRequire(import.meta.url),
 );
 mod.exports.suite(test);
 mod.exports.componentSuite(test);
