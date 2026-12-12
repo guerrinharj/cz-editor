@@ -223,3 +223,12 @@ export function parse(data: Uint8Array) {
   }
   return results;
 }
+
+// CZ-101 current sound, channel 1. Web MIDI requires the closing EOX.
+export function currentSoundRequest() {
+  return [0xf0, 0x44, 0, 0, 0x70, 0x10, 0x60, 0x70, 0x31, 0xf7];
+}
+export function currentSoundReply(data: Uint8Array) {
+  if (data.length !== 263 || data[4] !== 0x70 || data[5] !== 0x30) return;
+  return parse(data)[0];
+}

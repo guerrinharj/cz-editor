@@ -1,10 +1,24 @@
-import { useMidi, route, listen, enable, wire, midi } from "../store";
+import {
+  readCurrent,
+  cancelRead,
+  useMidi,
+  route,
+  listen,
+  enable,
+  wire,
+  midi,
+} from "../store";
 import { Channel } from "./Keyboard";
 export function Settings() {
   const s = useMidi();
   return (
     <article>
       <h2>MIDI / SysEx</h2>
+      <p>
+        VIB PENDING · Vibrato edits wait for note release and sequencer stop.
+        Connect MIDI IN to detect keys played on the CZ. Send manually to
+        override.
+      </p>
       <div className="tools">
         <button onClick={enable}>Connect MIDI</button>
         <label>
@@ -62,6 +76,26 @@ export function Settings() {
           Test C
         </button>
       </div>
+      <div className="tools">
+        <button
+          disabled={!s.input || !s.output || s.channel !== 0}
+          onClick={s.reading ? cancelRead : readCurrent}
+        >
+          {s.reading ? "Cancel read" : "Read current patch"}
+        </button>
+        Connect both MIDI directions on CH 1. Select the sound on the CZ first.
+        Save after receiving.
+      </div>
+      <p>
+        For reading, set MIDI BASIC · CH 01 · PROG CHANGE ENA · SOLO OFF ·
+        PROTECT OFF. Restore protection afterwards.
+      </p>
+      <p className="caution" role="note">
+        {s.output && "MIDI OUT selected · "}Memory Protect is a physical switch
+        on the back of the CZ-101. If patch changes are ignored, set PROTECT to
+        OFF while editing. Return it to ON when finished. The editor cannot read
+        the switch position.
+      </p>
       <p>
         Audio comes from the CZ-101. Play A W S E D F T G Y H U J K. A selected
         output does not confirm hardware reception.

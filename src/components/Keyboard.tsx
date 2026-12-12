@@ -1,8 +1,18 @@
 import { useEffect, useState } from "react";
-import { midi, useMidi, wire, usePatch, send, route } from "../store";
+import {
+  panic,
+  keyboardOn,
+  keyboardOff,
+  midi,
+  useMidi,
+  wire,
+  send,
+  route,
+} from "../store";
 import { seq, clamp } from "../lib/cz101/model";
 import { Toggle, Select } from "./Controls";
-import { Vibrato, Routing, Wave } from "./Synthesis";
+import { Scope } from "./Scope";
+import { Vibrato, Routing } from "./Synthesis";
 const keys = "awsedftgyhujk";
 function Piano() {
   const oct = useMidi((s) => s.oct),
@@ -22,18 +32,18 @@ function Piano() {
       const i = keys.indexOf(e.key.toLowerCase());
       if (i < 0) return;
       pressed.set(e.code, oct + i);
-      wire.on(oct + i, e.code);
+      keyboardOn(oct + i, e.code);
     }
     function up(e: KeyboardEvent) {
       const n = pressed.get(e.code);
       if (n !== undefined) {
-        wire.off(n, e.code);
+        keyboardOff(n, e.code);
         pressed.delete(e.code);
       }
     }
     function blur() {
       pressed.clear();
-      wire.panic();
+      panic();
     }
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -62,16 +72,16 @@ function Piano() {
             onPointerDown={(e) => {
               e.preventDefault();
               e.currentTarget.setPointerCapture(e.pointerId);
-              wire.on(n, "p" + e.pointerId);
+              keyboardOn(n, "p" + e.pointerId);
             }}
-            onLostPointerCapture={(e) => wire.off(n, "p" + e.pointerId)}
+            onLostPointerCapture={(e) => keyboardOff(n, "p" + e.pointerId)}
             onKeyDown={(e) => {
-              if (!e.repeat && e.key === " ") wire.on(n, "space");
+              if (!e.repeat && e.key === " ") keyboardOn(n, "space");
             }}
             onKeyUp={(e) => {
-              if (e.key === " ") wire.off(n, "space");
+              if (e.key === " ") keyboardOff(n, "space");
             }}
-            onBlur={() => wire.off(n, "space")}
+            onBlur={() => keyboardOff(n, "space")}
           >
             {i % 12 === 0 ? "C" + (n / 12 - 1) : keys[i]?.toUpperCase()}
           </button>
@@ -91,22 +101,6 @@ export function Channel() {
     />
   );
 }
-function Display() {
-  const tone = usePatch((s) => s.tone),
-    tx = useMidi((s) => s.tx);
-  return (
-    <div className="lcd">
-      <strong>{tone.name}</strong>
-      {tone.patch.lines.map((q, i) => (
-        <div key={i}>
-          L{i + 1} <Wave n={q.w1} />
-          <Wave n={q.w2} />
-        </div>
-      ))}
-      <small>EDIT BUFFER 60 · TX {tx}</small>
-    </div>
-  );
-}
 export function Keyboard() {
   const oct = useMidi((s) => s.oct),
     hold = useMidi((s) => s.hold),
@@ -119,7 +113,7 @@ export function Keyboard() {
     setBend(v);
   }
   function shift(delta: number) {
-    wire.panic();
+    panic();
     midi({ oct: clamp(oct + delta, 12, 84) });
   }
   return (
@@ -156,14 +150,14 @@ export function Keyboard() {
             on={hold}
             set={(v) => {
               wire.hold = v;
-              if (!v) wire.panic();
+              if (!v) panic();
               midi({ hold: v });
             }}
           />
           <button
             className="panic"
             onClick={() => {
-              wire.panic();
+              panic();
               setBend(8192);
             }}
           >
@@ -171,7 +165,7 @@ export function Keyboard() {
           </button>
         </div>
         <Vibrato />
-        <Display />
+        <Scope />
         <Routing />
         <div className="midi">
           <Channel />

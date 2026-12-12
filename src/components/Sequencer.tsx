@@ -1,0 +1,175 @@
+import { useSeq, write, empty } from "../lib/midi/sequencer";
+import { sequencer, useMidi, ui } from "../store";
+import { seq } from "../lib/cz101/model";
+const names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+function pitch(n: number) {
+  return names[n % 12] + (Math.floor(n / 12) - 1);
+}
+const set = useSeq.setState;
+export function SequencerPanel() {
+  const s = useSeq(),
+    step = s.steps[s.cursor];
+  const output = useMidi((m) => m.output),
+    input = useMidi((m) => m.input);
+  return (
+    <article className="sequencer">
+      <h2>
+        Step sequencer · {s.head < 0 ? "Stopped" : "Step " + (s.head + 1)} /{" "}
+        {s.length}
+      </h2>
+      <div className="tools">
+        <button aria-pressed={s.record} onClick={() => sequencer.record()}>
+          ● Step Rec
+        </button>
+        <button
+          disabled={!output}
+          aria-pressed={s.head >= 0}
+          onClick={() => sequencer.play()}
+        >
+          ▶ Play
+        </button>
+        <button onClick={() => sequencer.stop()}>■ Stop</button>
+        <label>
+          BPM
+          <input
+            type="range"
+            min={30}
+            max={240}
+            value={s.bpm}
+            onChange={(e) => set({ bpm: +e.target.value })}
+          />
+          {s.bpm}
+        </label>
+        <label>
+          Rate
+          <select
+            value={s.division}
+            onChange={(e) => set({ division: +e.target.value })}
+          >
+            {[1, 2, 3, 4, 6, 8].map((n) => (
+              <option key={n} value={n}>
+                {n === 3 ? "1/8 T" : n === 6 ? "1/16 T" : "1/" + n * 4}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Length
+          <select
+            value={s.length}
+            onChange={(e) => {
+              sequencer.stop();
+              set({ length: +e.target.value, cursor: 0 });
+            }}
+          >
+            {seq(32).map((n) => (
+              <option key={n}>{n + 1}</option>
+            ))}
+          </select>
+        </label>
+        <button
+          aria-pressed={s.liveTranspose}
+          onClick={() => set({ liveTranspose: !s.liveTranspose, transpose: 0 })}
+        >
+          Key transpose · {s.transpose}
+        </button>
+        <button onClick={() => ui({ tab: "Settings" })}>
+          {input ? "MIDI IN ●" : "Set MIDI I/O"}
+        </button>
+      </div>
+      <div className="pattern">
+        {s.steps.slice(0, s.length).map((x, i) => (
+          <button
+            key={i}
+            aria-pressed={s.cursor === i}
+            className={s.head === i ? "current" : ""}
+            onClick={() => {
+              sequencer.resetKeys();
+              set({ cursor: i });
+            }}
+          >
+            <small>{String(i + 1).padStart(2, "0")}</small>
+            <strong>
+              {x.tie
+                ? "Tie"
+                : x.notes.length
+                ? x.notes.map(pitch).join(" ")
+                : "—"}
+            </strong>
+            <i
+              style={{
+                width: (x.notes.length ? (x.velocity / 127) * 100 : 0) + "%",
+              }}
+            />
+          </button>
+        ))}
+      </div>
+      <div className="tools">
+        <strong>Step {s.cursor + 1}</strong>
+        <label>
+          Note
+          <select
+            value={step.notes[0] ?? -1}
+            onChange={(e) =>
+              write({ ...step, tie: false, notes: [+e.target.value] })
+            }
+          >
+            <option value="-1" disabled>
+              —
+            </option>
+            {seq(128).map((n) => (
+              <option key={n} value={n}>
+                {pitch(n)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button onClick={() => write(empty(), s.record)}>Rest</button>
+        <button onClick={() => write({ ...empty(), tie: true }, s.record)}>
+          Tie
+        </button>
+        <label>
+          Velocity
+          <input
+            type="range"
+            min={1}
+            max={127}
+            value={step.velocity}
+            onChange={(e) => write({ ...step, velocity: +e.target.value })}
+          />
+          {step.velocity}
+        </label>
+        <label>
+          Gate
+          <input
+            type="range"
+            min={5}
+            max={100}
+            value={step.gate}
+            onChange={(e) => write({ ...step, gate: +e.target.value })}
+          />
+          {step.gate}%
+        </label>
+        <button
+          onClick={() => {
+            if (confirm("Clear all 32 steps?")) {
+              sequencer.stop();
+              set({ steps: Array.from({ length: 32 }, empty), cursor: 0 });
+            }
+          }}
+        >
+          Clear
+        </button>
+      </div>
+      <p>
+        Select a step and edit Note, or arm Step Rec and play a note or chord on
+        the CZ or virtual keyboard. Release all keys to advance. Rest and Tie
+        advance while recording.
+      </p>
+      <p>
+        Key transpose uses C4 (60) as the center during playback. Input follows
+        the selected channel with no MIDI echo. Patterns last until reload.
+      </p>
+    </article>
+  );
+}

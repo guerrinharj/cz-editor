@@ -32,11 +32,21 @@ Para publicar na Vercel, importe a raiz do projeto como Vite. O arquivo `vercel.
 4. Toque pelo mouse, toque multitoque ou pelas teclas `A W S E D F T G Y H U J K`. Use + e − para transpor. Hold mantém a nota até o segundo toque ou até desativá-lo. Panic solta as notas registradas, envia CC 123 e centraliza o bend. Se o cabo for retirado antes do Note Off, a mensagem pode não chegar.
 5. Live Send começa ligado. Mova um knob continuamente e acompanhe o monitor. O intervalo inicial é 250 ms. Há opções de 125, 250, 500 e 1000 ms. A preferência fica no localStorage. Se houver falhas de recepção, aumente o intervalo.
 
+Se o CZ ignorar a troca de patch, confira a chave PROTECT no painel traseiro. Use OFF durante a edição se necessário e retorne a ON ao terminar. O editor não detecta a posição da chave.
+
 A fila mantém só a versão pendente mais recente, elimina repetições automáticas e reserva 0,32 ms por byte na transmissão DIN, mais 20 ms após o SysEx. A latência real depende da interface. Uma nota já soando pode ignorar a troca. Retrigger começa desligado e reataca apenas as notas do teclado virtual, com possíveis cortes audíveis.
+
+## Onda geral e proteção do vibrato
+
+O display sobre o teclado desenha uma nota de referência do ataque ao final, incluindo as linhas selecionadas, seus envelopes, detune, vibrato, Ring e Noise. É uma estimativa visual com tempo relativo e distorção aproximada. A entrada MIDI não contém amostras de áudio. O gráfico não representa uma medição do CZ nem a soma de todas as notas de um acorde.
+
+Selecione Vibrato e arraste no gráfico para mudar Rate na horizontal e Depth na vertical. Em DCW 1 ou DCW 2, os eixos controlam Cutoff e Amount. Envelopes DCW complexos ficam protegidos e exigem edição em Native ou conversão explícita. Em Mod, selecione o terço esquerdo, central ou direito para Off, Ring ou Noise. Ring requer duas linhas ativas.
+
+Durante edições de vibrato, VIB PENDING sinaliza que o patch inteiro mais recente está aguardando envio. O editor aguarda 180 ms após a última mudança de vibrato, respeita um intervalo mínimo de 500 ms desde o último envio automático e espera a liberação das notas detectadas e a parada do sequenciador. Se Hold estiver ligado, solte as notas retidas. Selecione MIDI IN para incluir o teclado do CZ. Send manual ignora a espera por silêncio. Essa estratégia reduz interrupções, mas ainda requer validação no instrumento.
 
 ## Edição
 
-- **Synthesis** combina as ondas A e B, Key Follow, seleção das linhas, oitava, detune e envelopes. KF significa Key Follow. As duas ondas ressonantes de uma mesma linha compartilham a variante. A linha fora da seleção continua editável.
+- **Synthesis** combina as ondas A e B, Key Follow, seleção das linhas, oitava, detune e envelopes. KF significa Key Follow. Σ A + B mostra a soma matemática ponto a ponto das formas esquemáticas em fase, com escala reduzida à metade quando B está ativa. É uma comparação visual. CZ A → B mostra os ciclos sucessivos do instrumento. Com B desligada, repete A. O desenho é esquemático e não simula a evolução do DCW. O [manual do CZ-101](https://notebook.zoeblade.com/Downloads/Documentation/Casio/CZ-101_owners_manual.pdf) ilustra a sequência e exclui pares de ondas ressonantes. A linha fora da seleção continua editável.
 - **Envelopes** amplia os gráficos. Arraste pontos verticalmente para nível e horizontalmente para tempo relativo ou Rate. Nos knobs use arraste, roda, setas, Shift para precisão, duplo clique para recuperar o padrão ou o campo numérico.
 - **Analog** deriva ADSR do patch nativo. Tempo relativo é 99 menos Rate. O DCA usa Level como pico. No DCO, Amount limita Sustain em unidades nativas. Cutoff representa o nível de DCW. Com base positiva, o DCW usa base, pico, sustentação, retorno à base e final zero. Não há calibração em Hz, segundos ou semitons.
 - **Native** expõe oito pares Rate/Level, Sustain opcional e End por envelope. End força nível zero. Alternar a visualização preserva o patch. Um envelope complexo exige **Convert to ADSR** para simplificação. Use Undo para desfazer. Arrastes contam como uma edição.
@@ -47,9 +57,21 @@ A fila mantém só a versão pendente mais recente, elimina repetições automá
 
 O codec mantém as tabelas e conversões do arquivo de referência `cz101-editor-v6-plugin-style.html`. O patch lógico tem 14 bytes globais e duas linhas de 57 bytes. Em cada linha, seis bytes de configuração precedem DCA, DCW e DCO de 17 bytes cada. O arquivo `tests/v6.json` contém os cinco frames gerados diretamente pelas funções makePatch, encode e frame do HTML, na ordem dos presets.
 
-O envio é sempre `F0 44 00 00 7n 20 60 [256 nibbles] F7`, com n de 0 a F, nibble baixo primeiro. O destino 0x60 é temporário. Não há escrita automática em memórias permanentes. O importador reconhece frames concatenados com comando 0x20 e endereço ou resposta 0x30 sem endereço. Arquivos .bin precisam conter esses frames. O cabeçalho é reconstruído para o canal selecionado e destino temporário. Os 128 bytes de origem acompanham o patch importado para preservar campos intactos. Nome, categoria e favorito pertencem ao backup JSON.
+O envio de um timbre é sempre `F0 44 00 00 7n 20 60 [256 nibbles] F7`, com n de 0 a F, nibble baixo primeiro. O destino 0x60 é temporário. Não há escrita automática em memórias permanentes. O importador reconhece frames concatenados com comando 0x20 e endereço ou resposta 0x30 sem endereço. Arquivos .bin precisam conter esses frames. O cabeçalho é reconstruído para o canal selecionado e destino temporário. Os 128 bytes de origem acompanham o patch importado para preservar campos intactos. Nome, categoria e favorito pertencem ao backup JSON.
 
-A [documentação técnica do Cosmo](https://cosmo-docs.purraudio.dev/presets/sysex.html) corrobora o tamanho e o empacotamento. A [discussão técnica do MIDIApps](https://github.com/krevis/MIDIApps/issues/56) registra a diferença entre resposta e carga. A [compilação do SysExDB](https://www.sysexdb.com/casio/cz-101) descreve lacunas na documentação de solicitação. A leitura direta não foi habilitada porque não foi possível confirmar integralmente a sequência de requisição e resposta para o CZ-101. A entrada serve para monitoramento. As tabelas foram comparadas com o HTML e ainda precisam de verificação independente no aparelho.
+A [documentação técnica do Cosmo](https://cosmo-docs.purraudio.dev/presets/sysex.html) corrobora o tamanho e o empacotamento. A [discussão técnica do MIDIApps](https://github.com/krevis/MIDIApps/issues/56) registra a diferença entre resposta e carga. A [compilação do SysExDB](https://www.sysexdb.com/casio/cz-101) descreve lacunas na documentação de solicitação. A leitura experimental segue o [procedimento de solicitação do som atual](https://www.kasploosh.com/cz/13549-how_to_transfer_sysex/amidi-cz101-receive/). As tabelas foram comparadas com o HTML e ainda precisam de verificação independente no aparelho.
+
+## Receber o timbre atual
+
+Ligue ambos os cabos MIDI. Salve antes o patch do editor se desejar mantê-lo. Em Settings escolha Input, Output e CH 1. No CZ selecione MIDI BASIC, CH 01, PROG CHANGE ENA, SOLO desligado e PROTECT OFF. Selecione o timbre no instrumento e clique em Read current patch. Use Save para guardar uma cópia na biblioteca e volte PROTECT para ON ao terminar.
+
+O pedido de leitura usa F0 44 00 00 70 10 60 70 31 F7. O Web MIDI exige F7 para fechar o frame. O editor para o sequenciador, cancela o envio pendente e aguarda por até quatro segundos uma resposta 0x30 de 263 bytes no canal 1. O patch recebido não é retransmitido. Cancelamento ou timeout preservam o timbre aberto. A compatibilidade dessa troca com interfaces físicas ainda precisa ser testada.
+
+## Sequencer
+
+A grade tem de 1 a 32 passos. Clique em um passo para editar nota, velocidade ou gate. Para usar o teclado físico, configure a entrada MIDI e o mesmo canal do CZ. Ative Step Rec, toque um acorde e solte todas as teclas para avançar. Rest insere silêncio e Tie prolonga o passo anterior. A entrada MIDI não é retransmitida durante a gravação. O teclado virtual permite programar sem hardware.
+
+Play exige saída MIDI. Key transpose usa o dó central MIDI 60 como referência durante a reprodução. Stop, Panic, perda de foco e troca de rota interrompem a sequência. O relógio é interno e o tráfego SysEx pode atrasar eventos MIDI. O padrão fica em memória até recarregar a página e não faz parte do SysEx ou do backup de patches.
 
 ## Testes
 

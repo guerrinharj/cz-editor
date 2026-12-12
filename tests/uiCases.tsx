@@ -4,6 +4,80 @@ import { App } from "../src/App";
 import { bytes, ui, usePatch, change } from "../src/store";
 import { defaults } from "../src/lib/storage";
 export function componentSuite(test: (name: string, run: () => void) => void) {
+  test("DCO sequence, resonance restrictions and protection reminder", () => {
+    ui({ tab: "Synthesis", native: false, notice: "" });
+    change(defaults[0]);
+    const view = render(<App />);
+    try {
+      const b = view.getAllByLabelText("B")[0];
+      fireEvent.change(b, { target: { value: "2" } });
+      const sum = view.getByLabelText("Sum · Sawtooth + Square");
+      const result = sum.querySelectorAll("path")[1].getAttribute("d");
+      assert.notEqual(
+        result,
+        view
+          .getByLabelText("Sum · Sawtooth + Off")
+          .querySelectorAll("path")[1]
+          .getAttribute("d")
+      );
+      const original = bytes();
+      fireEvent.click(view.getAllByText("CZ A → B")[0]);
+      assert.equal(view.getAllByLabelText("Sawtooth → Square").length, 1);
+      assert.deepEqual(bytes(), original);
+      fireEvent.change(b, { target: { value: "6" } });
+      assert.equal(
+        view.getAllByLabelText("A")[0].querySelectorAll("option").length,
+        5
+      );
+      const before = bytes();
+      fireEvent.click(view.getByRole("button", { name: "Settings" }));
+      assert.match(view.getByRole("note").textContent ?? "", /PROTECT to OFF/);
+      assert.deepEqual(bytes(), before);
+    } finally {
+      cleanup();
+    }
+  });
+  test("sequencer grid and virtual keyboard recording", () => {
+    ui({ tab: "Sequencer", notice: "" });
+    const view = render(<App />);
+    try {
+      fireEvent.click(view.getByText("● Step Rec"));
+      fireEvent.keyDown(window, { key: "a", code: "KeyA" });
+      fireEvent.keyUp(window, { key: "a", code: "KeyA" });
+      assert.equal(view.getByText("Step 2").textContent, "Step 2");
+      fireEvent.click(view.getByText("Tie"));
+      fireEvent.click(view.getByText("Rest"));
+      assert.ok(view.getByText("Step 4"));
+      fireEvent.click(view.getByText("■ Stop"));
+    } finally {
+      cleanup();
+    }
+  });
+  test("global scope remains mounted across tabs and tracks edits", () => {
+    ui({ tab: "Synthesis", native: false, notice: "" });
+    change(defaults[0]);
+    const view = render(<App />);
+    try {
+      const scope = view.getByLabelText("Synth waveform preview");
+      const before = scope.innerHTML;
+      fireEvent.change(view.getByRole("spinbutton", { name: "depth" }), {
+        target: { value: "55" },
+      });
+      assert.notEqual(scope.innerHTML, before);
+      for (const tab of [
+        "Modulation",
+        "Sequencer",
+        "Envelopes",
+        "Patch Library",
+        "Settings",
+      ]) {
+        fireEvent.click(view.getByRole("button", { name: tab }));
+        assert.equal(view.getByLabelText("Synth waveform preview"), scope);
+      }
+    } finally {
+      cleanup();
+    }
+  });
   test("analog / native, numeric, copy, keyboard adjustments and undo", () => {
     ui({ tab: "Synthesis", native: false, notice: "" });
     change(defaults[0]);

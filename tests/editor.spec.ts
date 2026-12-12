@@ -46,13 +46,11 @@ test("presets, edits, IndexedDB and SysEx bank", async ({ page }) => {
   await expect(page.getByLabel("Preset", { exact: true })).toContainText(
     "My sound"
   );
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "bank.syx",
-      mimeType: "application/octet-stream",
-      buffer: Buffer.from(fixtures.flat()),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "bank.syx",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(fixtures.flat()),
+  });
   await button("bank 2").click();
   const pending = page.waitForEvent("download");
   await button("Export .syx").click();

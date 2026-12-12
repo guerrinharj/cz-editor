@@ -1,3 +1,4 @@
+import { currentSoundRequest } from "../cz101/codec";
 import { Scheduler } from "./scheduler";
 export class Transport {
   output?: MIDIOutput;
@@ -40,14 +41,21 @@ export class Transport {
     this.output = output;
     this.channel = ch;
   }
-  on(n: number, id: string) {
+  requestSound() {
+    this.scheduler.cancel(true);
+    return Number.isFinite(this.send(currentSoundRequest()));
+  }
+  on(n: number, id: string, velocity = 100) {
     const held = this.notes.get(n);
     if (held) {
-      if (this.hold && !held.size) this.off(n, id, true);
-      else held.add(id);
+      if (id !== "seq" && this.hold && !held.size) this.off(n, id, true);
+      else {
+        if (!held.size) held.add("latched");
+        held.add(id);
+      }
       return;
     }
-    if (Number.isFinite(this.send([144 + this.channel, n, 100]))) {
+    if (Number.isFinite(this.send([144 + this.channel, n, velocity]))) {
       this.notes.set(n, new Set([id]));
       this.activity([...this.notes.keys()]);
     }
@@ -55,8 +63,9 @@ export class Transport {
   off(n: number, id: string, force = false) {
     const held = this.notes.get(n);
     if (!held) return;
+    if (!force && !held.has(id)) return;
     held.delete(id);
-    if (!force && (held.size || this.hold)) return;
+    if (!force && (held.size || (this.hold && id !== "seq"))) return;
     this.send([128 + this.channel, n, 0]);
     this.notes.delete(n);
     this.activity([...this.notes.keys()]);

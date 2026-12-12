@@ -1,3 +1,6 @@
+import { useSeq, empty } from "../src/lib/midi/sequencer";
+import { sampleWave, wavePath } from "../src/lib/cz101/waveform";
+import { scopePath } from "../src/lib/cz101/scope";
 import assert from "node:assert/strict";
 import fixtures from "./v6.json";
 import { decode, encode, frame, parse } from "../src/lib/cz101/codec";
@@ -19,9 +22,94 @@ import {
   route,
   useMidi,
   wire,
+  readCurrent,
+  sequencer,
 } from "../src/store";
 type Test = (name: string, run: () => void | Promise<void>) => void;
 export function suite(test: Test) {
+  test("sum uses aligned phases and a fixed display scale", () => {
+    assert.equal(sampleWave(1, 0.25) + sampleWave(2, 0.25), 0.5);
+    assert.ok(wavePath(1, 2).includes("L100 15.75"));
+    assert.equal(wavePath(2, 1), wavePath(1, 2));
+    assert.equal(wavePath(1, 0), wavePath(1, 1));
+  });
+  test("scope responds to envelopes, line routing, modulation and vibrato", () => {
+    const p = makePatch(),
+      baseline = scopePath(p);
+    assert.equal(scopePath(p), baseline);
+    p.lines[1].w1 = 2;
+    assert.equal(scopePath(p), baseline);
+    for (const k of kinds) {
+      const changed = structuredClone(p);
+      changed.lines[0][k].l[0] = 25;
+      assert.notEqual(scopePath(changed), baseline);
+    }
+    p.mode = 3;
+    const mix = scopePath(p);
+    assert.notEqual(mix, baseline);
+    p.mod = 1;
+    assert.notEqual(scopePath(p), mix);
+    p.mod = 2;
+    assert.notEqual(scopePath(p), mix);
+    p.mod = 0;
+    p.depth = 63;
+    const vibrato = scopePath(p);
+    assert.notEqual(vibrato, mix);
+    for (const k of ["rate", "delay", "vwave"] as const) {
+      const changed = { ...p, [k]: k === "vwave" ? 3 : 75 };
+      assert.notEqual(scopePath(changed), vibrato);
+    }
+  });
+  test("vibrato guard holds full frames, coalesces edits and cancels cleanly", () => {
+    let now = 0,
+      playing = true;
+    const sent: number[] = [],
+      pending: boolean[] = [];
+    const q = new Scheduler(
+      () => 0,
+      (d) => {
+        sent.push(d[0]);
+        return now;
+      },
+      () => now
+    );
+    q.playing = () => playing;
+    q.onVibratoPending = (v) => pending.push(v);
+    q.queue(Uint8Array.of(1), false, true);
+    now = 600;
+    q.queue(Uint8Array.of(2));
+    assert.deepEqual(sent, []);
+    playing = false;
+    q.schedule();
+    assert.deepEqual(sent, [2]);
+    now = 610;
+    q.queue(Uint8Array.of(3), false, true);
+    now = 950;
+    q.schedule();
+    assert.deepEqual(sent, [2]);
+    now = 1100;
+    q.schedule();
+    assert.deepEqual(sent, [2, 3]);
+    q.queue(Uint8Array.of(4), false, true);
+    q.cancel(true);
+    now = 2000;
+    q.schedule();
+    assert.deepEqual(sent, [2, 3]);
+    assert.deepEqual(pending, [true, false, true, false, true, false]);
+  });
+  test("vibrato ranges round trip without changing line data", () => {
+    const p = makePatch(),
+      base = encode(p);
+    for (let n = 0; n < 100; n++) {
+      p.vwave = n % 4;
+      p.rate = n;
+      p.delay = n;
+      p.depth = n;
+      const data = encode(p, base);
+      assert.deepEqual(data.slice(14), base.slice(14));
+      assert.deepEqual(decode(data), p);
+    }
+  });
   factory.forEach(({ name, patch }, i) =>
     test("v6 · " + name, () => {
       const bytes = encode(patch);
@@ -249,7 +337,14 @@ export function suite(test: Test) {
       state: "connected",
       onmidimessage: null as null | ((e: { data: number[] }) => void),
     };
-    const output = { id: "o", state: "connected", send: () => {} };
+    const sent: number[][] = [];
+    const output = {
+      id: "o",
+      state: "connected",
+      send: (m: number[]) => {
+        sent.push(m);
+      },
+    };
     const access = {
       inputs: new Map([["i", input]]),
       outputs: new Map([["o", output]]),
@@ -274,6 +369,38 @@ export function suite(test: Test) {
       route("o", 0);
       input.onmidimessage!({ data: [144, 60, 100] });
       assert.equal(useMidi.getState().log[0], "RX 90 3C 64");
+      sequencer.record();
+      for (const data of [
+        [145, 72, 100],
+        [144, 60, 90],
+        [144, 64, 80],
+        [128, 60, 0],
+        [144, 64, 0],
+      ])
+        input.onmidimessage!({ data });
+      assert.deepEqual(useSeq.getState().steps[0].notes, [60, 64]);
+      assert.equal(useSeq.getState().cursor, 1);
+      assert.equal(sent.length, 0);
+      sequencer.play();
+      assert.deepEqual(sent.slice(-2), [
+        [144, 60, 90],
+        [144, 64, 90],
+      ]);
+      sequencer.stop();
+      assert.deepEqual(sent.slice(-2), [
+        [128, 60, 0],
+        [128, 64, 0],
+      ]);
+      useSeq.setState({ steps: Array.from({ length: 32 }, empty), cursor: 0 });
+      readCurrent();
+      assert.deepEqual(sent.at(-1), [240, 68, 0, 0, 112, 16, 96, 112, 49, 247]);
+      const reply = [240, 68, 0, 0, 112, 48, ...fixtures[1].slice(7)];
+      input.onmidimessage!({ data: reply.with(7, 32) });
+      assert.equal(useMidi.getState().reading, true);
+      input.onmidimessage!({ data: reply });
+      assert.equal(useMidi.getState().reading, false);
+      assert.deepEqual([...frame(raw(usePatch.getState().tone))], fixtures[1]);
+      assert.equal(sent.filter((m) => m[0] === 240).length, 1);
       wire.on(60, "key");
       output.state = "disconnected";
       access.onstatechange();

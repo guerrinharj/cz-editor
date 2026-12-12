@@ -1,35 +1,70 @@
 import { usePatch, edit } from "../store";
 import { WAVES, seq } from "../lib/cz101/model";
 import { Knob, Select } from "./Controls";
-const paths = [
-  "M0 20H100",
-  "M0 37L49 3V37L99 3V37",
-  "M0 37V3H25V37H50V3H75V37H100",
-  "M0 37V3H11V37H50V3H61V37H100",
-  "M0 20Q12 -13 25 20T50 20T75 20T100 20",
-  "M0 37L36 3V37H63V3L100 37",
-  ...seq(3).map((i) =>
-    seq(101)
-      .map(
-        (x) =>
-          (x ? "L" : "M") +
-          x +
-          " " +
-          (20 - 18 * Math.sin((x * (i + 3) * Math.PI) / 50) * (1 - x / 115))
-      )
-      .join("")
-  ),
-];
-export function Wave({ n }: { n: number }) {
+import { useState } from "react";
+import { wavePath } from "../lib/cz101/waveform";
+const paths = seq(9).map((n) => wavePath(n));
+const sums = seq(9).map((a) => seq(9).map((b) => wavePath(a, b)));
+function WaveResult({ a, b }: { a: number; b: number }) {
+  const [sequence, setSequence] = useState(false);
   return (
-    <svg viewBox="0 0 100 40" preserveAspectRatio="none">
-      <path
-        d={paths[n]}
-        stroke="currentColor"
-        strokeWidth="1.8"
-        fill="none"
-        vectorEffect="non-scaling-stroke"
-      />
+    <>
+      <div className="waveMode">
+        <button aria-pressed={!sequence} onClick={() => setSequence(false)}>
+          Σ A + B
+        </button>
+        <button aria-pressed={sequence} onClick={() => setSequence(true)}>
+          CZ A → B
+        </button>
+      </div>
+      {sequence ? (
+        <Wave n={a} b={b} />
+      ) : (
+        <svg
+          role="img"
+          aria-label={"Sum · " + WAVES[a] + " + " + WAVES[b]}
+          viewBox="0 0 400 40"
+          preserveAspectRatio="none"
+        >
+          <title>Visual sum only · CZ plays alternating cycles</title>
+          <path d="M0 20H400" stroke="#555864" strokeDasharray="4 4" />
+          <path
+            d={sums[a][b]}
+            stroke="currentColor"
+            strokeWidth="2"
+            fill="none"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      )}
+      <small>
+        {sequence ? "CZ · Cycle sequence" : "Visual sum · Preview only"}
+      </small>
+    </>
+  );
+}
+export function Wave({ n, b = 0 }: { n: number; b?: number }) {
+  const description = b ? WAVES[n] + " → " + WAVES[b] : WAVES[n];
+  return (
+    <svg
+      role="img"
+      aria-label={description}
+      viewBox="0 0 800 40"
+      preserveAspectRatio="none"
+    >
+      <title>{description} · DCO cycle sequence, before DCW shaping</title>
+      <path d="M0 20H800" stroke="#555864" strokeDasharray="2 3" />
+      {[n, b || n].map((wave, i) => (
+        <path
+          key={i}
+          transform={"translate(" + 400 * i + " 0)"}
+          d={paths[wave]}
+          stroke={i && b ? "var(--gold)" : "currentColor"}
+          strokeWidth="1.8"
+          fill="none"
+          vectorEffect="non-scaling-stroke"
+        />
+      ))}
     </svg>
   );
 }
@@ -55,24 +90,43 @@ export function LinePanel({ i }: { i: number }) {
         </button>
       </h2>
       <div className="row oscillators">
-        {(["w1", "w2"] as const).map((k, j) => (
-          <div className="wave" key={k}>
-            <Wave n={q[k]} />
-            <Select
-              label={j ? "B" : "A"}
-              value={q[k]}
-              start={1 - j}
-              options={WAVES.slice(1 - j)}
-              set={(n) =>
-                edit((p) => {
-                  const l = p.lines[i];
-                  l[k] = n;
-                  if (l.w1 >= 6 && l.w2 >= 6) l[j ? "w1" : "w2"] = n;
-                })
-              }
-            />
+        <div className="wave">
+          <WaveResult a={q.w1} b={q.w2} />
+          <div className="waveSlots">
+            {(["w1", "w2"] as const).map((k, j) => (
+              <div key={k}>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 400 40"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d={paths[q[k]]}
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    fill="none"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
+                <Select
+                  label={j ? "B" : "A"}
+                  value={q[k]}
+                  start={1 - j}
+                  options={WAVES.slice(
+                    1 - j,
+                    (j ? q.w1 : q.w2) >= 6 && q[k] < 6 ? 6 : undefined
+                  )}
+                  set={(n) =>
+                    edit((p) => {
+                      const l = p.lines[i];
+                      l[k] = n;
+                    })
+                  }
+                />
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
         {(["DCWkey", "DCAkey"] as const).map((k) => (
           <Knob
             key={k}
@@ -130,7 +184,7 @@ export function Vibrato() {
     <div className="row vibrato">
       <Select
         label="Vibrato"
-        options={["1", "2", "3", "4"]}
+        options={["Triangle", "Saw ↑", "Saw ↓", "Square"]}
         value={p.vwave}
         set={(v) => edit((t) => (t.vwave = v))}
       />

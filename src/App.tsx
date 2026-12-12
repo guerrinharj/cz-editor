@@ -1,3 +1,4 @@
+import { SequencerPanel } from "./components/Sequencer";
 import "./panel.css";
 import { useEffect } from "react";
 import { useUI, ui } from "./store";
@@ -24,6 +25,7 @@ export function App() {
           "Synthesis",
           "Envelopes",
           "Modulation",
+          "Sequencer",
           "Patch Library",
           "Settings",
         ].map((x) => (
@@ -71,6 +73,8 @@ export function App() {
               <EnvelopePanel i={1} large={large} />
             </div>
           </div>
+        ) : tab === "Sequencer" ? (
+          <SequencerPanel />
         ) : tab === "Settings" ? (
           <Settings />
         ) : tab === "Modulation" ? (

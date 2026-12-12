@@ -209,7 +209,7 @@ h2 button:last-child {
   flex: 1;
 }
 .wave {
-  width: 29%;
+  width: 60%;
   min-width: 0;
 }
 .wave svg,
@@ -226,6 +226,18 @@ h2 button:last-child {
   width: 100%;
   height: clamp(42px, 6vh, 85px);
   padding: 6px;
+}
+.waveSlots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  color: var(--blue);
+}
+.waveSlots > div {
+  min-width: 0;
+}
+.waveSlots > div:last-child {
+  color: var(--gold);
 }
 .wave select {
   width: 100%;
@@ -668,5 +680,131 @@ pre {
   .deck .play,
   .deck .midi {
     font-size: 10px;
+  }
+}
+.pattern {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  margin: 12px 0;
+}
+.pattern button {
+  display: grid;
+  text-align: left;
+  min-height: 62px;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.pattern button:nth-child(4n + 1) {
+  border-left: 2px solid var(--blue);
+}
+.pattern strong {
+  color: var(--blue);
+  font: 13px monospace;
+}
+.pattern i {
+  height: 3px;
+  background: var(--gold);
+}
+.pattern .current {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.sequencer input {
+  accent-color: var(--blue);
+}
+@media (max-width: 700px) {
+  .pattern {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sequencer input {
+    max-width: 110px;
+  }
+}
+.waveMode {
+  display: flex;
+  gap: 2px;
+}
+.waveMode button {
+  flex: 1;
+  font: 11px monospace;
+  padding: 3px 0;
+}
+.wave > svg {
+  display: block;
+  height: clamp(40px, 5.6vh, 68px);
+  margin-top: 3px;
+}
+.wave > small {
+  display: block;
+  text-align: center;
+  font-size: 9px;
+  margin: 3px 0;
+  color: #c5c9d4;
+}
+.waveSlots svg {
+  display: block;
+  height: 24px;
+  color: inherit;
+  padding: 3px;
+  margin-bottom: 3px;
+}
+.deck .lcd.scope {
+  display: block;
+  width: 30%;
+  min-width: 245px;
+  padding: 4px 8px;
+}
+.scope div {
+  justify-content: space-between;
+  gap: 3px;
+}
+.scope strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scope svg {
+  display: block;
+  width: 100%;
+  height: clamp(48px, 7vh, 86px);
+  cursor: crosshair;
+  touch-action: none;
+}
+.scope select {
+  padding: 2px;
+  font-size: 11px;
+}
+.scope small {
+  font-size: 10px;
+  text-transform: none;
+}
+@media (max-width: 1100px) {
+  .deck .lcd.scope {
+    width: 26%;
+  }
+  .deck .vibrato {
+    gap: 3px;
+  }
+  .vibrato select {
+    max-width: 72px;
+  }
+}
+@media (max-width: 900px) {
+  .deck .lcd.scope {
+    order: -1;
+    flex: 1 0 100%;
+    border-width: 2px;
+  }
+  .scope svg {
+    height: 46px;
+  }
+}
+@media (max-height: 650px) {
+  .deck .lcd.scope {
+    flex: 1;
+    min-width: 230px;
+  }
+  .scope svg {
+    height: 33px;
   }
 }

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { defaults, library, raw, type Tone } from "./lib/storage";
-import { frame } from "./lib/cz101/codec";
+import { Sequencer, useSeq } from "./lib/midi/sequencer";
+import { currentSoundReply, decode, frame } from "./lib/cz101/codec";
 import { kinds, type Patch } from "./lib/cz101/model";
 import { Transport, hex } from "./lib/midi/transport";
 import { connect } from "./lib/midi/connection";
@@ -23,6 +24,8 @@ export const useMidi = create(() => ({
   input: "",
   output: "",
   channel: 0,
+  vibPending: false,
+  reading: false,
   live: true,
   retrigger: false,
   hold: false,
@@ -41,12 +44,93 @@ export function report(msg: string) {
   if (msg.startsWith("Error")) ui({ notice: msg });
 }
 export const wire = new Transport(report, (notes) => midi({ notes }));
+export const sequencer = new Sequencer(wire);
+const inputNotes = new Set<number>();
+wire.scheduler.playing = () =>
+  wire.notes.size > 0 || inputNotes.size > 0 || useSeq.getState().head >= 0;
+wire.scheduler.onVibratoPending = (vibPending) => midi({ vibPending });
+export function panic() {
+  inputNotes.clear();
+  sequencer.stop();
+  wire.panic();
+}
+export function keyboardOn(n: number, id: string) {
+  sequencer.input(n, 100, id);
+  if (wire.output) wire.on(n, id);
+}
+export function keyboardOff(n: number, id: string) {
+  sequencer.input(n, 0, id);
+  wire.off(n, id);
+}
+let timeout: ReturnType<typeof setTimeout> | undefined;
+export function cancelRead() {
+  clearTimeout(timeout);
+  midi({ reading: false });
+}
+export function readCurrent() {
+  if (
+    !listening ||
+    !wire.output ||
+    wire.channel !== 0 ||
+    useMidi.getState().reading
+  )
+    return;
+  sequencer.stop();
+  midi({ reading: true });
+  if (!wire.requestSound()) {
+    cancelRead();
+    return;
+  }
+  timeout = setTimeout(() => {
+    cancelRead();
+    report(
+      "Error · No CZ reply. Check both cables, channel 1 and MIDI settings."
+    );
+  }, 4000);
+}
+function receive(data: Uint8Array) {
+  report("RX " + hex(data));
+  if (
+    data.length === 3 &&
+    ((data[0] & 240) === 144 || (data[0] & 240) === 128) &&
+    (data[0] & 15) === wire.channel
+  ) {
+    if (data[0] >= 144 && data[2]) inputNotes.add(data[1]);
+    else inputNotes.delete(data[1]);
+    sequencer.input(data[1], data[0] < 144 ? 0 : data[2], "in" + data[1]);
+  }
+  if (!useMidi.getState().reading) return;
+  const base = currentSoundReply(data);
+  if (!base) return;
+  const tone = {
+    ...defaults[0],
+    id: crypto.randomUUID(),
+    name: "CZ Current Sound",
+    base,
+    patch: decode(base),
+  };
+  change(tone);
+  cancelRead();
+  ui({ notice: "CZ sound received · Save to keep it in your library" });
+}
 export function bytes() {
   return frame(raw(usePatch.getState().tone), wire.channel);
 }
-export function send(force = false) {
-  if (wire.output && (force || useMidi.getState().live))
-    wire.scheduler.queue(bytes(), force);
+function vibratoChanged(a: Patch, b: Patch) {
+  return (
+    a.rate !== b.rate ||
+    a.delay !== b.delay ||
+    a.depth !== b.depth ||
+    a.vwave !== b.vwave
+  );
+}
+export function send(force = false, vibrato = false) {
+  if (
+    !useMidi.getState().reading &&
+    wire.output &&
+    (force || useMidi.getState().live)
+  )
+    wire.scheduler.queue(bytes(), force, vibrato);
 }
 let dragging = false,
   recorded = false;
@@ -66,7 +150,8 @@ export function change(tone: Tone) {
     future: [],
   });
   recorded = true;
-  if (s.tone.patch !== tone.patch || s.tone.base !== tone.base) send();
+  if (s.tone.patch !== tone.patch || s.tone.base !== tone.base)
+    send(false, vibratoChanged(s.tone.patch, tone.patch));
 }
 export function edit(fn: (patch: Patch) => void) {
   const t = usePatch.getState().tone,
@@ -99,7 +184,7 @@ export function historyMove(redo = false) {
     past: redo ? [...past, tone] : past.slice(0, -1),
     future: redo ? future.slice(0, -1) : [...future, tone],
   });
-  send();
+  send(false, vibratoChanged(tone.patch, next.patch));
 }
 export async function persist(tones?: Tone[]) {
   try {
@@ -117,16 +202,22 @@ export async function persist(tones?: Tone[]) {
 }
 export function route(output: string, channel: number) {
   const device = useMidi.getState().outputs.find((p) => p.id === output);
+  cancelRead();
+  sequencer.stop();
+  inputNotes.clear();
   wire.route(device, channel);
   midi({ output: device?.id ?? "", channel });
 }
 let listening: MIDIInput | undefined;
 export function listen(id: string) {
+  inputNotes.clear();
+  cancelRead();
+  sequencer.stop();
   if (listening) listening.onmidimessage = null;
   listening = useMidi.getState().inputs.find((p) => p.id === id);
   if (listening)
     listening.onmidimessage = (e) => {
-      if (e.data) report("RX " + hex(e.data));
+      if (e.data) receive(e.data);
     };
   midi({ input: listening?.id ?? "" });
 }
