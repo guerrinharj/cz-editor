@@ -108,8 +108,17 @@ export function Settings() {
         >
           {s.reading ? "Cancel read" : "Read current patch"}
         </HardwareButton>
-        Connect both MIDI directions on CH 1. Select the sound on the CZ first.
-        Save after receiving.
+        <HardwareButton
+          aria-pressed={s.autoRead}
+          onClick={() => {
+            if (s.autoRead) cancelRead();
+            midi({ autoRead: !s.autoRead });
+          }}
+        >
+          Auto Read
+        </HardwareButton>
+        Hardware · Connect MIDI IN and OUT on CH 1. Select a patch on the CZ to
+        read it automatically on Program Change. Save to keep it.
       </div>
       <p>
         For reading, set MIDI BASIC · CH 01 · PROG CHANGE ENA · SOLO OFF ·

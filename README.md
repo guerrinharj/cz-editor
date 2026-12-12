@@ -79,9 +79,9 @@ A [documentação técnica do Cosmo](https://cosmo-docs.purraudio.dev/presets/sy
 
 ## Receber o timbre atual
 
-Ligue ambos os cabos MIDI. Salve antes o patch do editor se desejar mantê-lo. Em Settings escolha Input, Output e CH 1. No CZ selecione MIDI BASIC, CH 01, PROG CHANGE ENA, SOLO desligado e PROTECT OFF. Selecione o timbre no instrumento e clique em Read current patch. Use Save para guardar uma cópia na biblioteca e volte PROTECT para ON ao terminar.
+Ligue ambos os cabos MIDI. Salve antes o patch do editor se desejar mantê-lo. Em Settings escolha Input, Output e CH 1. No CZ selecione MIDI BASIC, CH 01, PROG CHANGE ENA, SOLO desligado e PROTECT OFF. Em Hardware, Auto Read começa ligado. Ao escolher um timbre no painel físico, o [Program Change transmitido pelo CZ](https://synth-diy.org/yg-archives2/raw/CZsynth/files/16_CZ-Docs/10_CZ101-MIDI_Implementation.html) dispara a leitura do som atual. O editor aguarda 120 ms para agrupar trocas rápidas e ignora respostas de seleções superadas. O nome CZ Program indica o número MIDI mais um. Se o CZ não transmitir a mudança, use Read current patch. Desative Auto Read em Settings para usar apenas a leitura manual. Use Save para guardar uma cópia na biblioteca e volte PROTECT para ON ao terminar.
 
-O pedido de leitura usa F0 44 00 00 70 10 60 70 31 F7. O Web MIDI exige F7 para fechar o frame. O editor para o sequenciador, cancela o envio pendente e aguarda por até quatro segundos uma resposta 0x30 de 263 bytes no canal 1. O patch recebido não é retransmitido. Cancelamento ou timeout preservam o timbre aberto. A compatibilidade dessa troca com interfaces físicas ainda precisa ser testada.
+O pedido de leitura usa F0 44 00 00 70 10 60 70 31 F7. O Web MIDI exige F7 para fechar o frame. Na leitura manual o editor para o sequenciador. Nas duas modalidades, cancela o envio pendente e aguarda por até quatro segundos uma resposta 0x30 de 263 bytes no canal 1. O patch recebido não é retransmitido. Cancelamento ou timeout preservam o timbre aberto. A compatibilidade dessa troca com interfaces físicas ainda precisa ser testada.
 
 ## Sequencer
 

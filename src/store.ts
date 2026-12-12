@@ -33,6 +33,7 @@ export const useMidi = create(() => ({
   channel: 0,
   vibPending: false,
   reading: false,
+  autoRead: true,
   live: true,
   retrigger: false,
   hold: false,
@@ -131,33 +132,76 @@ export function keyboardOff(n: number, id: string) {
   }
 }
 let timeout: ReturnType<typeof setTimeout> | undefined;
+let inFlight = false;
+let pendingProgram: number | undefined;
+let requestedProgram: number | undefined;
 export function cancelRead() {
   clearTimeout(timeout);
+  inFlight = false;
+  pendingProgram = requestedProgram = undefined;
   midi({ reading: false });
 }
+function canRead() {
+  return (
+    !useMidi.getState().virtual &&
+    !!listening &&
+    !!wire.output &&
+    wire.channel === 0
+  );
+}
 export function readCurrent() {
-  if (
-    !listening ||
-    !wire.output ||
-    wire.channel !== 0 ||
-    useMidi.getState().reading
-  )
-    return;
+  if (!canRead() || useMidi.getState().reading) return;
   sequencer.stop();
+  requestCurrent();
+}
+// Current Sound replies contain no program number. Never overlap requests.
+function queueRead(program: number) {
+  pendingProgram = program;
+  wire.scheduler.cancel(true);
+  midi({ reading: true });
+  if (inFlight) return;
+  clearTimeout(timeout);
+  timeout = setTimeout(requestCurrent, 120);
+}
+function requestCurrent() {
+  if (!canRead()) {
+    cancelRead();
+    return;
+  }
+  requestedProgram = pendingProgram;
+  pendingProgram = undefined;
+  inFlight = true;
   midi({ reading: true });
   if (!wire.requestSound()) {
     cancelRead();
     return;
   }
   timeout = setTimeout(() => {
+    if (retryLatest()) return;
     cancelRead();
     report(
       "Error · No CZ reply. Check both cables, channel 1 and MIDI settings.",
     );
   }, 4000);
 }
+function retryLatest() {
+  if (pendingProgram === undefined) return false;
+  inFlight = false;
+  queueRead(pendingProgram);
+  return true;
+}
 function receive(data: Uint8Array) {
   report("RX " + hex(data));
+  if (
+    data.length === 2 &&
+    data[0] === 0xc0 &&
+    data[1] < 80 &&
+    useMidi.getState().autoRead &&
+    canRead()
+  ) {
+    queueRead(data[1]);
+    return;
+  }
   if (
     data.length === 3 &&
     ((data[0] & 240) === 144 || (data[0] & 240) === 128) &&
@@ -195,13 +239,16 @@ function receive(data: Uint8Array) {
     useMidi.getState().virtual
   )
     virtual.sustain(data[2] >= 64);
-  if (!useMidi.getState().reading) return;
+  if (!inFlight) return;
   const base = currentSoundReply(data);
-  if (!base) return;
+  if (!base || retryLatest()) return;
   const tone = {
     ...defaults[0],
     id: crypto.randomUUID(),
-    name: "CZ Current Sound",
+    name:
+      requestedProgram === undefined
+        ? "CZ Current Sound"
+        : "CZ Program " + String(requestedProgram + 1).padStart(2, "0"),
     base,
     patch: decode(base),
   };
