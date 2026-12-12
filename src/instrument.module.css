@@ -1,7 +1,14 @@
-.instrument{
- height:100dvh;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;
- position:relative;background:var(--panel);color:var(--mark);
- font:400 var(--print)/1.32 var(--type);user-select:none;
- box-shadow:inset 3px 0 #ffffff10,inset -3px 0 #0002;
- color-scheme:light;
+.instrument {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  position: relative;
+  background: var(--panel);
+  color: var(--mark);
+  font: 400 var(--print) / 1.32 var(--type);
+  user-select: none;
+  box-shadow:
+    inset 3px 0 #ffffff10,
+    inset -3px 0 #0002;
+  color-scheme: light;
 }

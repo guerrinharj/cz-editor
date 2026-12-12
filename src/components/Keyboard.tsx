@@ -1,4 +1,4 @@
-import {HardwareSlider,HardwareButton,HardwareLabel} from "./Hardware"
+import { HardwareSlider, HardwareButton, HardwareLabel } from "./Hardware";
 import { panic, pitch, midi, useMidi, wire, send, route } from "../store";
 import { seq, clamp } from "../lib/cz101/model";
 import { HardwareToggle, HardwareSelector } from "./Controls";
@@ -37,7 +37,6 @@ export function Keyboard() {
       <div className="deck">
         <HardwareLabel className="bend">
           <HardwareSlider
-            
             aria-label="Pitch bend"
             min={0}
             max={16383}
@@ -52,7 +51,8 @@ export function Keyboard() {
         </HardwareLabel>
         <div className="play">
           <div>
-            <HardwareButton onClick={() => shift(-12)}>−</HardwareButton> C{oct / 12 - 1}{" "}
+            <HardwareButton onClick={() => shift(-12)}>−</HardwareButton> C
+            {oct / 12 - 1}{" "}
             <HardwareButton onClick={() => shift(12)}>+</HardwareButton>
           </div>
           <HardwareToggle

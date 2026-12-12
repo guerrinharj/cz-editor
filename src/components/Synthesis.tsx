@@ -1,4 +1,4 @@
-import {HardwareButton,HardwarePanel} from "./Hardware"
+import { HardwareButton, HardwarePanel } from "./Hardware";
 import { usePatch, edit } from "../store";
 import { WAVES, seq } from "../lib/cz101/model";
 import { HardwareKnob, HardwareSelector } from "./Controls";
@@ -11,10 +11,16 @@ function WaveResult({ a, b }: { a: number; b: number }) {
   return (
     <>
       <div className="waveMode">
-        <HardwareButton aria-pressed={!sequence} onClick={() => setSequence(false)}>
+        <HardwareButton
+          aria-pressed={!sequence}
+          onClick={() => setSequence(false)}
+        >
           Σ A + B
         </HardwareButton>
-        <HardwareButton aria-pressed={sequence} onClick={() => setSequence(true)}>
+        <HardwareButton
+          aria-pressed={sequence}
+          onClick={() => setSequence(true)}
+        >
           CZ A → B
         </HardwareButton>
       </div>
@@ -83,7 +89,7 @@ export function LinePanel({ i }: { i: number }) {
         >
           Line {i + 1}
         </HardwareButton>{" "}
-        <span className="sectionPrint">DCO {i+1} &nbsp; Wave form</span>
+        <span className="sectionPrint">DCO {i + 1} &nbsp; Wave form</span>
         <HardwareButton
           onClick={() => edit((p) => (p.lines[1 - i] = structuredClone(q)))}
         >
@@ -115,7 +121,7 @@ export function LinePanel({ i }: { i: number }) {
                   start={1 - j}
                   options={WAVES.slice(
                     1 - j,
-                    (j ? q.w1 : q.w2) >= 6 && q[k] < 6 ? 6 : undefined
+                    (j ? q.w1 : q.w2) >= 6 && q[k] < 6 ? 6 : undefined,
                   )}
                   set={(n) =>
                     edit((p) => {
@@ -144,7 +150,8 @@ export function LinePanel({ i }: { i: number }) {
 export function Structure() {
   const p = usePatch((s) => s.tone.patch);
   return (
-    <div className="structure"><h2>Line select / Detune</h2>
+    <div className="structure">
+      <h2>Line select / Detune</h2>
       <div className="row">
         <HardwareSelector
           label="Line select"

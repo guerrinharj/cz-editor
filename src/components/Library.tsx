@@ -1,5 +1,5 @@
-import {HardwareButton,HardwareLCD,PanelDiagrams} from "./Hardware"
-import {Matrix} from "./Matrix"
+import { HardwareButton, HardwareLCD, PanelDiagrams } from "./Hardware";
+import { Matrix } from "./Matrix";
 import { useState, useRef } from "react";
 import { categories, defaults, pack, unpack, type Tone } from "../lib/storage";
 import { decode, parse } from "../lib/cz101/codec";
@@ -29,7 +29,7 @@ function save(t: Tone) {
   void persist(
     list.some((x) => x.id === t.id)
       ? list.map((x) => (x.id === t.id ? t : x))
-      : [...list, t]
+      : [...list, t],
   );
 }
 async function load(file: File) {
@@ -43,7 +43,7 @@ async function load(file: File) {
           ...fresh(
             defaults[0],
             file.name.replace(/\.[^.]+$/, "") +
-              (all.length > 1 ? " " + (i + 1) : "")
+              (all.length > 1 ? " " + (i + 1) : ""),
           ),
           base,
           patch: decode(base),
@@ -70,7 +70,7 @@ export function Top() {
       <strong className="brand">
         CZ<span>–101</span> <b>EDITOR</b>
       </strong>
-      <PanelDiagrams/>
+      <PanelDiagrams />
       <div className="preset">
         <HardwareButton
           disabled={!tones.length}
@@ -80,21 +80,33 @@ export function Top() {
           ◀
         </HardwareButton>
         <HardwareLCD className="patchDisplay">
-          <Matrix text={at<0?"EDIT": "MEMORY "+String(at+1).padStart(2,"0")+(tone.favorite?"   FAVORITE":"")}/>
-          <Matrix text={tone.name}/>
-        <select
-          title={tone.name} aria-label="Preset"
-          value={tone.id}
-          onChange={(e) => change(tones.find((x) => x.id === e.target.value)!)}
-        >
-          {at < 0 && <option value={tone.id}>{tone.name}</option>}
-          {tones.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.id === tone.id ? tone.name : t.name}
-              {t.favorite ? " ★" : ""}
-            </option>
-          ))}
-        </select></HardwareLCD>
+          <Matrix
+            text={
+              at < 0
+                ? "EDIT"
+                : "MEMORY " +
+                  String(at + 1).padStart(2, "0") +
+                  (tone.favorite ? "   FAVORITE" : "")
+            }
+          />
+          <Matrix text={tone.name} />
+          <select
+            title={tone.name}
+            aria-label="Preset"
+            value={tone.id}
+            onChange={(e) =>
+              change(tones.find((x) => x.id === e.target.value)!)
+            }
+          >
+            {at < 0 && <option value={tone.id}>{tone.name}</option>}
+            {tones.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.id === tone.id ? tone.name : t.name}
+                {t.favorite ? " ★" : ""}
+              </option>
+            ))}
+          </select>
+        </HardwareLCD>
         <HardwareButton
           disabled={!tones.length}
           aria-label="Next"
@@ -106,7 +118,10 @@ export function Top() {
       <HardwareButton disabled={!past.length} onClick={() => historyMove()}>
         Undo
       </HardwareButton>
-      <HardwareButton disabled={!future.length} onClick={() => historyMove(true)}>
+      <HardwareButton
+        disabled={!future.length}
+        onClick={() => historyMove(true)}
+      >
         Redo
       </HardwareButton>
       <HardwareButton disabled={!ready} onClick={() => save(tone)}>
@@ -131,7 +146,11 @@ export function Top() {
       >
         Export .syx
       </HardwareButton>
-      <HardwareButton indicator={!!output} className="status" onClick={() => ui({ tab: "Settings" })}>
+      <HardwareButton
+        indicator={!!output}
+        className="status"
+        onClick={() => ui({ tab: "Settings" })}
+      >
         {output ? "MIDI OUT" : "MIDI offline"}
       </HardwareButton>
     </header>
@@ -219,7 +238,7 @@ export function Library() {
           (x) =>
             (!cat || x.category === cat) &&
             (!fav || x.favorite) &&
-            x.name.toLowerCase().includes(q.toLowerCase())
+            x.name.toLowerCase().includes(q.toLowerCase()),
         )
         .map((x) => (
           <div className="entry" key={x.id}>
@@ -232,7 +251,10 @@ export function Library() {
             >
               {x.favorite ? "★" : "☆"}
             </HardwareButton>
-            <HardwareButton aria-pressed={x.id === t.id} onClick={() => change(x)}>
+            <HardwareButton
+              aria-pressed={x.id === t.id}
+              onClick={() => change(x)}
+            >
               {x.name}
             </HardwareButton>
             {x.category}

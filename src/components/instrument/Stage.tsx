@@ -7,7 +7,7 @@ import {
   SRGBColorSpace,
   NoToneMapping,
 } from "three";
-import {matrixPath} from "../Matrix"
+import { matrixPath } from "../Matrix";
 import { useMidi, usePatch } from "../../store";
 import { amplitude, controls } from "./gestures";
 
@@ -30,13 +30,13 @@ function LCD({ anchor }: { anchor: [number, number, number] }) {
     ctx.fillStyle = "#819171";
     ctx.fillRect(0, 0, 512, 112);
     ctx.fillStyle = "#202921";
-    ctx.save()
-    ctx.translate(14,12)
-    ctx.scale(4,5)
-    ctx.fill(new Path2D(matrixPath("CZ-101  /  EDIT")))
-    ctx.translate(0,10)
-    ctx.fill(new Path2D(matrixPath(name.slice(0,20))))
-    ctx.restore()
+    ctx.save();
+    ctx.translate(14, 12);
+    ctx.scale(4, 5);
+    ctx.fill(new Path2D(matrixPath("CZ-101  /  EDIT")));
+    ctx.translate(0, 10);
+    ctx.fill(new Path2D(matrixPath(name.slice(0, 20))));
+    ctx.restore();
     texture.needsUpdate = true;
     invalidate();
   }, [texture, name, invalidate]);

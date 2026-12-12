@@ -1,4 +1,4 @@
-import {HardwareLCD} from "./Hardware"
+import { HardwareLCD } from "./Hardware";
 import { useState, useMemo, type PointerEvent } from "react";
 import { usePatch, useMidi, edit, begin, finish } from "../store";
 import { clamp } from "../lib/cz101/model";
@@ -20,16 +20,16 @@ export function Scope() {
       ? "X cutoff · Y amount"
       : "Custom DCW · Edit in Native"
     : tool === "Vibrato"
-    ? "X rate · Y depth"
-    : p.mod === 1 && p.mode < 2
-    ? "Ring · select dual lines"
-    : "Off   /   Ring   /   Noise";
+      ? "X rate · Y depth"
+      : p.mod === 1 && p.mode < 2
+        ? "Ring · select dual lines"
+        : "Off   /   Ring   /   Noise";
   const point =
     tool === "Mod"
       ? null
       : isFilter
-      ? filter && [filter.cut, filter.amount]
-      : [p.rate, p.depth];
+        ? filter && [filter.cut, filter.amount]
+        : [p.rate, p.depth];
   function draw(e: PointerEvent<SVGSVGElement>) {
     const box = e.currentTarget.getBoundingClientRect();
     const x = clamp((99 * (e.clientX - box.left)) / box.width),
@@ -39,7 +39,7 @@ export function Scope() {
         if (filter)
           t.lines[index].DCW = nativeAnalog(
             { ...filter, cut: x, amount: y },
-            "DCW"
+            "DCW",
           );
       } else if (tool === "Vibrato") {
         t.rate = x;

@@ -1,4 +1,4 @@
-import {HardwareButton,HardwareLabel} from "./Hardware"
+import { HardwareButton, HardwareLabel } from "./Hardware";
 import { useRef, useEffect } from "react";
 import { begin, finish } from "../store";
 import { clamp } from "../lib/cz101/model";
@@ -32,7 +32,13 @@ export function NumericInput({
     />
   );
 }
-export function HardwareKnob({ label, value, set, max = 99, reset = 0 }: Numeric) {
+export function HardwareKnob({
+  label,
+  value,
+  set,
+  max = 99,
+  reset = 0,
+}: Numeric) {
   const drag = useRef({ y: 0, value: 0 }),
     ref = useRef<HTMLDivElement>(null);
   function update(n: number) {
@@ -46,8 +52,8 @@ export function HardwareKnob({ label, value, set, max = 99, reset = 0 }: Numeric
         clamp(
           value - Math.sign(e.deltaY) * (e.shiftKey || max < 20 ? 1 : 3),
           0,
-          max
-        )
+          max,
+        ),
       );
     }
     el.addEventListener("wheel", wheel, { passive: false });
@@ -65,7 +71,8 @@ export function HardwareKnob({ label, value, set, max = 99, reset = 0 }: Numeric
     >
       <div
         ref={ref}
-        className="knob" aria-orientation="vertical"
+        className="knob"
+        aria-orientation="vertical"
         role="slider"
         tabIndex={0}
         aria-label={label}
@@ -73,10 +80,10 @@ export function HardwareKnob({ label, value, set, max = 99, reset = 0 }: Numeric
         aria-valuemax={max}
         aria-valuenow={value}
         onPointerDown={(e) => {
-          e.currentTarget.focus({preventScroll:true});
-          if(e.button!==0)return;
+          e.currentTarget.focus({ preventScroll: true });
+          if (e.button !== 0) return;
           begin();
-          drag.current={y:e.clientY,value}
+          drag.current = { y: e.clientY, value };
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
@@ -84,7 +91,7 @@ export function HardwareKnob({ label, value, set, max = 99, reset = 0 }: Numeric
             update(
               drag.current.value +
                 (drag.current.y - e.clientY) *
-                  (e.shiftKey ? 0.1 : Math.max(.16,max/130))
+                  (e.shiftKey ? 0.1 : Math.max(0.16, max / 130)),
             );
         }}
         onLostPointerCapture={finish}
@@ -106,9 +113,23 @@ export function HardwareKnob({ label, value, set, max = 99, reset = 0 }: Numeric
         }}
       >
         <svg aria-hidden="true" viewBox="0 0 48 48">
-        {Array.from({length:11},(_,i)=><path key={i} d={i%5?"M24 1v2.5":"M24 0v4"} transform={"rotate("+(i*27-135)+" 24 24)"} stroke="currentColor" strokeWidth={i%5?1.2:2}/>)}
+          {Array.from({ length: 11 }, (_, i) => (
+            <path
+              key={i}
+              d={i % 5 ? "M24 1v2.5" : "M24 0v4"}
+              transform={"rotate(" + (i * 27 - 135) + " 24 24)"}
+              stroke="currentColor"
+              strokeWidth={i % 5 ? 1.2 : 2}
+            />
+          ))}
         </svg>
-        <i aria-hidden="true"><b style={{transform:'rotate('+(value/max*270-135)+'deg)'}}/></i>
+        <i aria-hidden="true">
+          <b
+            style={{
+              transform: "rotate(" + ((value / max) * 270 - 135) + "deg)",
+            }}
+          />
+        </i>
       </div>
       <span className="legend">{label}</span>
       <NumericInput {...{ label, value, set, max }} />

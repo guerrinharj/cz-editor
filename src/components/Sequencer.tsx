@@ -1,4 +1,4 @@
-import {HardwareSlider,HardwareButton,HardwareLabel} from "./Hardware"
+import { HardwareSlider, HardwareButton, HardwareLabel } from "./Hardware";
 import { useSeq, write, empty } from "../lib/midi/sequencer";
 import { sequencer, useMidi, ui } from "../store";
 import { seq } from "../lib/cz101/model";
@@ -19,7 +19,10 @@ export function SequencerPanel() {
         {s.length}
       </h2>
       <div className="tools">
-        <HardwareButton aria-pressed={s.record} onClick={() => sequencer.record()}>
+        <HardwareButton
+          aria-pressed={s.record}
+          onClick={() => sequencer.record()}
+        >
           ● Step Rec
         </HardwareButton>
         <HardwareButton
@@ -33,7 +36,6 @@ export function SequencerPanel() {
         <HardwareLabel>
           BPM
           <HardwareSlider
-            
             min={30}
             max={240}
             value={s.bpm}
@@ -94,8 +96,8 @@ export function SequencerPanel() {
               {x.tie
                 ? "Tie"
                 : x.notes.length
-                ? x.notes.map(pitch).join(" ")
-                : "—"}
+                  ? x.notes.map(pitch).join(" ")
+                  : "—"}
             </strong>
             <i
               style={{
@@ -125,14 +127,17 @@ export function SequencerPanel() {
             ))}
           </select>
         </HardwareLabel>
-        <HardwareButton onClick={() => write(empty(), s.record)}>Rest</HardwareButton>
-        <HardwareButton onClick={() => write({ ...empty(), tie: true }, s.record)}>
+        <HardwareButton onClick={() => write(empty(), s.record)}>
+          Rest
+        </HardwareButton>
+        <HardwareButton
+          onClick={() => write({ ...empty(), tie: true }, s.record)}
+        >
           Tie
         </HardwareButton>
         <HardwareLabel>
           Velocity
           <HardwareSlider
-            
             min={1}
             max={127}
             value={step.velocity}
@@ -143,7 +148,6 @@ export function SequencerPanel() {
         <HardwareLabel>
           Gate
           <HardwareSlider
-            
             min={5}
             max={100}
             value={step.gate}

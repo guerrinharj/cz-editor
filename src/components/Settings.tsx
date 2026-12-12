@@ -1,4 +1,4 @@
-import {HardwareButton,HardwareLabel} from "./Hardware"
+import { HardwareButton, HardwareLabel } from "./Hardware";
 import {
   readCurrent,
   cancelRead,

@@ -96,3 +96,13 @@ Vitest executa testes de codec, conversões, histórico, transporte, IndexedDB c
 
 Como alternativa, `npm run test:local` executa os casos compartilhados com node:test, esbuild, jsdom e React Testing Library. Inclui um dublê de transações em memória. O teste de smoke verifica o DOM e seletores do bundle gerado. Essas verificações não medem layout, IndexedDB real, funcionamento offline no navegador ou recepção no hardware.
 # cz-editor
+
+## Painel e fidelidade visual
+
+A referência mensurável é a textura de 2704 × 832 pixels do GLB fornecido. As áreas de tinta têm grafite `#4d4f50`, faixa preta `#1b1d1f`, azul `#99b3d2`, amarelo `#c9c167` e LCD `#819171`. O botão de memória mede 19 × 10 × 3 mm no modelo. A interface HTML adapta sua largura à inscrição e reduz a profundidade aparente a 3 px, com deslocamento de 2 px ao pressionar. A luz vem do alto à esquerda. Os logotipos e materiais do GLB permanecem no arquivo original.
+
+As descrições das fotos de [Syntaur](https://syntaur.com/gallery.php?keyboard=54) e [Audiofanzine](https://en.audiofanzine.com/digital-synth/casio/CZ-101/) orientaram a organização das inscrições. As fotografias em resolução integral não ficaram acessíveis para comparação de pixels. A fonte industrial original não foi confirmada. As inscrições usam Helvetica Neue local ou substituta com pesos, espaçamentos e tamanhos específicos para títulos, teclas e parâmetros. A matriz vetorial 5 × 7 do LCD é uma interpretação própria, com até 20 caracteres por linha. Os nomes completos continuam armazenados e acessíveis no seletor.
+
+Os knobs compactos são uma adaptação para edição direta. A graduação tem onze marcas e o diâmetro acompanha a altura da janela. Até 880 px de largura, Edit line 1 e Edit line 2 alternam o painel visível sem alterar Line Select. Em telas compactas, Modulation reúne os controles globais que não couberem na faixa inferior. Os tokens ficam em `src/styles/hardware.css`, a composição em `src/panel.css` e os componentes em `src/components`.
+
+Os testes Playwright verificam se as áreas de edição e os knobs cabem no painel antes de capturar as telas. A aprovação visual exige abrir as capturas de Analog e Native e comparar inscrições, espaçamento, contraste, teclas, sombras e LCD com as fotografias. A validação de DOM e os testes unitários não medem a aparência renderizada.

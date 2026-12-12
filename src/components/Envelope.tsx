@@ -1,4 +1,4 @@
-import {HardwareButton,HardwarePanel} from "./Hardware"
+import { HardwareButton, HardwarePanel } from "./Hardware";
 import { useState, useRef } from "react";
 import {
   type Kind,
@@ -18,7 +18,12 @@ import {
 import { usePatch, useUI, edit, begin, finish } from "../store";
 import { HardwareKnob, HardwareSelector, NumericInput } from "./Controls";
 type Props = { env: Envelope; kind: Kind; set: (e: Envelope) => void };
-export function HardwareEnvelope({ env, kind, set, p }: { p: Analog | null } & Props) {
+export function HardwareEnvelope({
+  env,
+  kind,
+  set,
+  p,
+}: { p: Analog | null } & Props) {
   const drag = useRef<{
     i: number;
     x: number;
@@ -44,7 +49,11 @@ export function HardwareEnvelope({ env, kind, set, p }: { p: Analog | null } & P
   const path = points.slice(0, p ? 5 : env.e + 2).join(" ");
   return (
     <div className="graph">
-      <div className="scale" aria-hidden="true"><span>99</span><span>50</span><span>0</span></div>
+      <div className="scale" aria-hidden="true">
+        <span>99</span>
+        <span>50</span>
+        <span>0</span>
+      </div>
       <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
@@ -58,7 +67,7 @@ export function HardwareEnvelope({ env, kind, set, p }: { p: Analog | null } & P
           const box = event.currentTarget.getBoundingClientRect(),
             delta = ((event.clientX - d.x) * 150) / box.width,
             v = clamp(
-              (89 - ((event.clientY - box.top) * 100) / box.height) / 0.79
+              (89 - ((event.clientY - box.top) * 100) / box.height) / 0.79,
             );
           const i = d.i;
           if (d.p) {
@@ -113,11 +122,11 @@ export function HardwareEnvelope({ env, kind, set, p }: { p: Analog | null } & P
                 begin();
                 drag.current = { i, x: event.clientX, p, env };
                 event.currentTarget.ownerSVGElement!.setPointerCapture(
-                  event.pointerId
+                  event.pointerId,
                 );
               }}
             />
-          )
+          ),
         )}
       </svg>
       {points.slice(1).map(([x], i) => (
@@ -197,8 +206,15 @@ export function EnvelopePanel({ i, large }: { i: number; large: boolean }) {
       {large && <h2>Line 0{i + 1}</h2>}
       <div className="tabs">
         {kinds.map((k, j) => (
-          <HardwareButton key={k} aria-pressed={k === kind} onClick={() => choose(k)}>
-            <small>{k} {i+1}</small> {["Pitch", "Filter", "Amp"][j]}
+          <HardwareButton
+            key={k}
+            aria-pressed={k === kind}
+            onClick={() => choose(k)}
+          >
+            <small>
+              {k} {i + 1}
+            </small>{" "}
+            {["Pitch", "Filter", "Amp"][j]}
           </HardwareButton>
         ))}
         <HardwareButton
