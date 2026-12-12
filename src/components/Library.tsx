@@ -1,0 +1,245 @@
+import { useState, useRef } from "react";
+import { categories, defaults, pack, unpack, type Tone } from "../lib/storage";
+import { decode, parse } from "../lib/cz101/codec";
+import { randomPatch } from "../lib/cz101/model";
+import {
+  usePatch,
+  useUI,
+  useMidi,
+  ui,
+  change,
+  bytes,
+  historyMove,
+  persist,
+} from "../store";
+function download(name: string, data: BlobPart) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data]));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function fresh(t: Tone, name: string) {
+  return { ...t, id: crypto.randomUUID(), name, favorite: false };
+}
+function save(t: Tone) {
+  const list = useUI.getState().tones;
+  void persist(
+    list.some((x) => x.id === t.id)
+      ? list.map((x) => (x.id === t.id ? t : x))
+      : [...list, t]
+  );
+}
+async function load(file: File) {
+  try {
+    const entries = file.name.toLowerCase().endsWith(".json")
+      ? unpack(JSON.parse(await file.text())).map((t) => ({
+          ...t,
+          id: crypto.randomUUID(),
+        }))
+      : parse(new Uint8Array(await file.arrayBuffer())).map((base, i, all) => ({
+          ...fresh(
+            defaults[0],
+            file.name.replace(/\.[^.]+$/, "") +
+              (all.length > 1 ? " " + (i + 1) : "")
+          ),
+          base,
+          patch: decode(base),
+        }));
+    if (!entries.length) throw Error("No valid CZ patches");
+    change(entries[0]);
+    await persist([...useUI.getState().tones, ...entries]);
+    if (entries.length > 1) ui({ tab: "Patch Library" });
+  } catch (e) {
+    ui({ notice: String(e) });
+  }
+}
+export function Top() {
+  const { tone, past, future } = usePatch(),
+    { tones, ready } = useUI(),
+    output = useMidi((s) => s.output),
+    file = useRef<HTMLInputElement>(null);
+  const at = tones.findIndex((x) => x.id === tone.id);
+  function step(n: number) {
+    change(tones[(Math.max(0, at) + n + tones.length) % tones.length]);
+  }
+  return (
+    <header>
+      <strong className="brand">
+        CZ<span>–101</span> <b>EDITOR</b>
+      </strong>
+      <div className="preset">
+        <button
+          disabled={!tones.length}
+          aria-label="Previous"
+          onClick={() => step(-1)}
+        >
+          ◀
+        </button>
+        <select
+          aria-label="Preset"
+          value={tone.id}
+          onChange={(e) => change(tones.find((x) => x.id === e.target.value)!)}
+        >
+          {at < 0 && <option value={tone.id}>{tone.name}</option>}
+          {tones.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.id === tone.id ? tone.name : t.name}
+              {t.favorite ? " ★" : ""}
+            </option>
+          ))}
+        </select>
+        <button
+          disabled={!tones.length}
+          aria-label="Next"
+          onClick={() => step(1)}
+        >
+          ▶
+        </button>
+      </div>
+      <button disabled={!past.length} onClick={() => historyMove()}>
+        Undo
+      </button>
+      <button disabled={!future.length} onClick={() => historyMove(true)}>
+        Redo
+      </button>
+      <button disabled={!ready} onClick={() => save(tone)}>
+        Save
+      </button>
+      <input
+        type="file"
+        ref={file}
+        hidden
+        accept=".syx,.bin,.json"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void load(f);
+          e.target.value = "";
+        }}
+      />
+      <button disabled={!ready} onClick={() => file.current?.click()}>
+        Import
+      </button>
+      <button
+        onClick={() => download((tone.name || "CZ101") + ".syx", bytes())}
+      >
+        Export .syx
+      </button>
+      <button className="status" onClick={() => ui({ tab: "Settings" })}>
+        {output ? "● MIDI OUT" : "○ MIDI offline"} ⚙
+      </button>
+    </header>
+  );
+}
+export function Library() {
+  const tones = useUI((s) => s.tones),
+    t = usePatch((s) => s.tone);
+  const [q, query] = useState(""),
+    [cat, filter] = useState(""),
+    [fav, favorites] = useState(false);
+  return (
+    <article>
+      <h2>Patch Library · {tones.length}</h2>
+      <div className="tools">
+        <input
+          aria-label="Patch name"
+          value={t.name}
+          onChange={(e) => change({ ...t, name: e.target.value })}
+        />
+        <select
+          aria-label="Category"
+          value={t.category}
+          onChange={(e) => change({ ...t, category: e.target.value })}
+        >
+          {categories.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+        <button onClick={() => save(t)}>Save patch</button>
+        <button onClick={() => change(fresh(defaults[0], "New Tone"))}>
+          New
+        </button>
+        <button
+          onClick={() => {
+            const copy = fresh(t, t.name + " copy");
+            change(copy);
+            save(copy);
+          }}
+        >
+          Duplicate
+        </button>
+        <button
+          onClick={() =>
+            change({
+              ...fresh(t, "Random Tone"),
+              patch: randomPatch(),
+              base: undefined,
+            })
+          }
+        >
+          Random
+        </button>
+        <button
+          onClick={() =>
+            download("CZ-library.json", JSON.stringify(pack(tones)))
+          }
+        >
+          Backup
+        </button>
+      </div>
+      <div className="tools">
+        <input
+          type="search"
+          placeholder="Search patches"
+          value={q}
+          onChange={(e) => query(e.target.value)}
+        />
+        <select
+          aria-label="Filter category"
+          value={cat}
+          onChange={(e) => filter(e.target.value)}
+        >
+          <option value="">All categories</option>
+          {categories.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+        <button aria-pressed={fav} onClick={() => favorites(!fav)}>
+          ★ Favorites
+        </button>
+      </div>
+      {tones
+        .filter(
+          (x) =>
+            (!cat || x.category === cat) &&
+            (!fav || x.favorite) &&
+            x.name.toLowerCase().includes(q.toLowerCase())
+        )
+        .map((x) => (
+          <div className="entry" key={x.id}>
+            <button
+              aria-label={"Favorite " + x.name}
+              onClick={() => {
+                save({ ...x, favorite: !x.favorite });
+                if (x.id === t.id) change({ ...t, favorite: !x.favorite });
+              }}
+            >
+              {x.favorite ? "★" : "☆"}
+            </button>
+            <button aria-pressed={x.id === t.id} onClick={() => change(x)}>
+              {x.name}
+            </button>
+            {x.category}
+            <button
+              onClick={() => {
+                if (confirm("Delete " + x.name + "?"))
+                  void persist(tones.filter((v) => v.id !== x.id));
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        ))}
+    </article>
+  );
+}
