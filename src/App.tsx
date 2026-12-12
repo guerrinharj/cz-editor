@@ -6,6 +6,7 @@ import { Top, Library } from "./components/Library";
 import { LinePanel, Structure, Modulation } from "./components/Synthesis";
 import { EnvelopePanel } from "./components/Envelope";
 import { Settings } from "./components/Settings";
+import { Instrument } from "./components/instrument/Instrument";
 import { Keyboard } from "./components/Keyboard";
 import styles from "./instrument.module.css";
 export function App() {
@@ -20,6 +21,7 @@ export function App() {
   return (
     <div className={styles.instrument}>
       <Top />
+      <Instrument />
       <nav>
         {[
           "Synthesis",

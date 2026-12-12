@@ -12,7 +12,9 @@ select {
   font: inherit;
   background: #24252a;
   border: 1px solid #111215;
-  box-shadow: inset 0 1px #ffffff18, 0 1px #ffffff15;
+  box-shadow:
+    inset 0 1px #ffffff18,
+    0 1px #ffffff15;
   border-radius: 3px;
   padding: 5px 9px;
   min-width: 0;
@@ -49,7 +51,10 @@ label,
 .control,
 small,
 .native {
-  font: 0.85em ui-monospace, Menlo, monospace;
+  font:
+    0.85em ui-monospace,
+    Menlo,
+    monospace;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -216,10 +221,13 @@ h2 button:last-child {
 .graph,
 .lcd {
   background-color: #1b1d23;
-  background-image: linear-gradient(#d7e3ff0c 1px, transparent 1px),
+  background-image:
+    linear-gradient(#d7e3ff0c 1px, transparent 1px),
     linear-gradient(90deg, #d7e3ff0c 1px, transparent 1px);
   background-size: 10% 20%;
-  box-shadow: inset 0 2px 7px #0008, 0 1px #ffffff21;
+  box-shadow:
+    inset 0 2px 7px #0008,
+    0 1px #ffffff21;
   color: var(--blue);
 }
 .wave svg {
@@ -486,7 +494,9 @@ input::-webkit-inner-spin-button {
     #090a0b
   );
   color: #97989e;
-  box-shadow: inset 0 -6px #0a0b0d, 2px 4px 4px #0006;
+  box-shadow:
+    inset 0 -6px #0a0b0d,
+    2px 4px 4px #0006;
 }
 .piano .playing {
   background: #879cdc;
@@ -806,5 +816,31 @@ pre {
   }
   .scope svg {
     height: 33px;
+  }
+}
+.instrumentStage {
+  height: clamp(110px, min(27vw, 29vh), 440px);
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  min-width: 0;
+}
+.instrumentStage canvas {
+  display: block;
+  touch-action: none;
+}
+.instrumentStage .piano {
+  height: 100%;
+  margin: 0 1vw;
+}
+.instrumentStage .piano .black {
+  width: 2.14%;
+}
+@media (max-width: 600px) {
+  .instrumentStage {
+    height: 28vw;
+  }
+  .instrumentStage .piano button {
+    font-size: 8px;
   }
 }

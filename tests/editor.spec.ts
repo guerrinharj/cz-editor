@@ -13,14 +13,23 @@ for (const [width, height] of [
     await expect(page.getByLabel("Preset", { exact: true })).toHaveValue("0");
     for (const mode of ["Analog", "Native"]) {
       await page.getByRole("button", { name: mode, exact: true }).click();
-      await expect(page.getByLabel("MIDI note 48")).toBeInViewport();
+      await expect(page.locator(".instrumentStage")).toBeInViewport();
+      if (
+        await page.evaluate(
+          () =>
+            !!window.WebGL2RenderingContext &&
+            !!document.createElement("canvas").getContext("webgl2"),
+        )
+      ) {
+        await expect(page.locator("canvas[data-ready=true]")).toBeVisible();
+      } else await expect(page.locator(".piano button")).toHaveCount(49);
       expect(
         await page.evaluate(
           () =>
             document.documentElement.scrollWidth <= innerWidth &&
             document.querySelector("main")!.scrollWidth <=
-              document.querySelector("main")!.clientWidth + 1
-        )
+              document.querySelector("main")!.clientWidth + 1,
+        ),
       ).toBe(true);
       await page.screenshot({
         path: info.outputPath(width + "-" + mode + ".png"),
@@ -44,7 +53,7 @@ test("presets, edits, IndexedDB and SysEx bank", async ({ page }) => {
   await expect(page.getByRole("status")).toContainText("saved");
   await page.reload();
   await expect(page.getByLabel("Preset", { exact: true })).toContainText(
-    "My sound"
+    "My sound",
   );
   await page.locator("input[type=file]").setInputFiles({
     name: "bank.syx",
@@ -55,7 +64,7 @@ test("presets, edits, IndexedDB and SysEx bank", async ({ page }) => {
   const pending = page.waitForEvent("download");
   await button("Export .syx").click();
   expect([...(await readFile(await (await pending).path()))]).toEqual(
-    fixtures[1]
+    fixtures[1],
   );
 });
 test("Web MIDI live send, drag and polyphonic keyboard", async ({ page }) => {
@@ -99,13 +108,37 @@ test("Web MIDI live send, drag and polyphonic keyboard", async ({ page }) => {
   await page.mouse.up();
   const messages = () =>
     page.evaluate(
-      () => (window as unknown as { messages: number[][] }).messages
+      () => (window as unknown as { messages: number[][] }).messages,
     );
   await expect
     .poll(async () => (await messages()).filter((m) => m[0] === 240).length)
     .toBeGreaterThanOrEqual(3);
   await page.keyboard.down("a");
-  await page.getByLabel("MIDI note 52").click();
+  if (await page.locator(".piano").count())
+    await page.getByLabel("MIDI note 52").click();
+  else {
+    const canvas = page.locator("canvas[data-ready=true]");
+    await expect(canvas).toBeVisible();
+    const c = (await canvas.boundingBox())!;
+    const zoom = Math.min(c.width / 0.686, c.height / 0.195);
+    // White E3 at the front edge of its mesh, projected through the fixed camera.
+    const x = c.x + c.width / 2 + (-0.287689655 + 9 * 0.02062069) * zoom;
+    const y =
+      c.y +
+      c.height / 2 +
+      ((0.082 * 0.68 - (0.048 - 0.034) * 0.74) / Math.hypot(0.68, 0.74)) * zoom;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 0.02062069 * zoom, y, { steps: 4 });
+    await page.mouse.move(c.x, c.y - 4);
+    await page.mouse.up();
+    expect(await messages()).toEqual(
+      expect.arrayContaining([
+        [144, 53, 100],
+        [128, 53, 0],
+      ]),
+    );
+  }
   await page.keyboard.up("a");
   expect(await messages()).toEqual(
     expect.arrayContaining([
@@ -113,6 +146,6 @@ test("Web MIDI live send, drag and polyphonic keyboard", async ({ page }) => {
       [128, 48, 0],
       [144, 52, 100],
       [128, 52, 0],
-    ])
+    ]),
   );
 });

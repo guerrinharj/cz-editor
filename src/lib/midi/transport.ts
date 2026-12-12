@@ -5,11 +5,12 @@ export class Transport {
   channel = 0;
   hold = false;
   retrigger = false;
+  voiceLimit = () => 8;
   notes = new Map<number, Set<string>>();
   private until = 0;
   constructor(
     private report: (msg: string) => void,
-    private activity: (notes: number[]) => void
+    private activity: (notes: number[]) => void,
   ) {}
   scheduler = new Scheduler(
     () => this.until,
@@ -19,7 +20,7 @@ export class Transport {
       const t = this.send([...data], 20);
       for (const n of notes) this.send([144 + this.channel, n, 100]);
       return t;
-    }
+    },
   );
   private send(data: number[], guard = 0) {
     try {
@@ -48,12 +49,17 @@ export class Transport {
   on(n: number, id: string, velocity = 100) {
     const held = this.notes.get(n);
     if (held) {
-      if (id !== "seq" && this.hold && !held.size) this.off(n, id, true);
+      if (id !== "seq" && this.hold && held.has("latched"))
+        this.off(n, "latched");
       else {
-        if (!held.size) held.add("latched");
         held.add(id);
       }
       return;
+    }
+    while (this.notes.size >= this.voiceLimit()) {
+      const oldest = this.notes.keys().next().value;
+      if (oldest === undefined) break;
+      this.off(oldest, "", true);
     }
     if (Number.isFinite(this.send([144 + this.channel, n, velocity]))) {
       this.notes.set(n, new Set([id]));
@@ -65,7 +71,15 @@ export class Transport {
     if (!held) return;
     if (!force && !held.has(id)) return;
     held.delete(id);
-    if (!force && (held.size || (this.hold && id !== "seq"))) return;
+    if (
+      !force &&
+      this.hold &&
+      id !== "seq" &&
+      id !== "latched" &&
+      id !== "test"
+    )
+      held.add("latched");
+    if (!force && held.size) return;
     this.send([128 + this.channel, n, 0]);
     this.notes.delete(n);
     this.activity([...this.notes.keys()]);

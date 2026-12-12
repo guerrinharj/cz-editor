@@ -36,9 +36,17 @@ Se o CZ ignorar a troca de patch, confira a chave PROTECT no painel traseiro. Us
 
 A fila mantém só a versão pendente mais recente, elimina repetições automáticas e reserva 0,32 ms por byte na transmissão DIN, mais 20 ms após o SysEx. A latência real depende da interface. Uma nota já soando pode ignorar a troca. Retrigger começa desligado e reataca apenas as notas do teclado virtual, com possíveis cortes audíveis.
 
+## Instrumento 3D
+
+O modelo original em `public/models/casio_cz101.glb` usa Three.js, React Three Fiber e Drei. A câmera ortográfica é fixa. As 49 malhas vão de key_midi_036 a key_midi_084 e giram em torno dos pivôs traseiros do arquivo. A escala inicial da tecla física é 36–84 e a tecla A do computador começa em 48. Arraste entre teclas para glissando ou use vários dedos. O teclado permanece acima das abas. Quando WebGL 2 está indisponível ou o carregamento falha, a versão plana usa os mesmos 49 números e a mesma rota MIDI.
+
+Arraste a roda de pitch para cima ou para baixo. Ao soltar, ela volta ao centro. Os oito botões numerados chamam as oito primeiras entradas da biblioteca local. O LCD indica o patch atual. O fader ajusta proporcionalmente os níveis DCA das duas linhas e altera o patch. Undo reverte o gesto. A [tabela MIDI do CZ-101](https://synth-diy.org/yg-archives2/raw/CZsynth/files/16_CZ-Docs/10_CZ101-MIDI_Implementation.html) não indica suporte a CC7. O volume analógico do aparelho continua sob controle físico.
+
+Notas recebidas na entrada e canal selecionados animam as teclas sem retransmissão. O editor limita as vozes enviadas a oito em linha simples e quatro em linha dupla. A nota mais antiga é liberada ao exceder esse limite. Panic envia Note Off para cada nota do editor, inclusive quando o hardware ignora CC 123.
+
 ## Onda geral e proteção do vibrato
 
-O display sobre o teclado desenha uma nota de referência do ataque ao final, incluindo as linhas selecionadas, seus envelopes, detune, vibrato, Ring e Noise. É uma estimativa visual com tempo relativo e distorção aproximada. A entrada MIDI não contém amostras de áudio. O gráfico não representa uma medição do CZ nem a soma de todas as notas de um acorde.
+O display no painel inferior desenha uma nota de referência do ataque ao final, incluindo as linhas selecionadas, seus envelopes, detune, vibrato, Ring e Noise. É uma estimativa visual com tempo relativo e distorção aproximada. A entrada MIDI não contém amostras de áudio. O gráfico não representa uma medição do CZ nem a soma de todas as notas de um acorde.
 
 Selecione Vibrato e arraste no gráfico para mudar Rate na horizontal e Depth na vertical. Em DCW 1 ou DCW 2, os eixos controlam Cutoff e Amount. Envelopes DCW complexos ficam protegidos e exigem edição em Native ou conversão explícita. Em Mod, selecione o terço esquerdo, central ou direito para Off, Ring ou Noise. Ring requer duas linhas ativas.
 

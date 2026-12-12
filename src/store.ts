@@ -31,6 +31,10 @@ export const useMidi = create(() => ({
   hold: false,
   interval: 250,
   oct: 48,
+  bend: 8192,
+  external: [] as number[],
+  local: [] as number[],
+  resetCount: 0,
   notes: [] as number[],
   log: [] as string[],
   tx: 0,
@@ -44,12 +48,33 @@ export function report(msg: string) {
   if (msg.startsWith("Error")) ui({ notice: msg });
 }
 export const wire = new Transport(report, (notes) => midi({ notes }));
+wire.voiceLimit = () => (usePatch.getState().tone.patch.mode >= 2 ? 4 : 8);
+export function pitch(value: number) {
+  if (wire.output) wire.bend(value);
+  midi({ bend: value });
+}
 export const sequencer = new Sequencer(wire);
 const inputNotes = new Set<number>();
 wire.scheduler.playing = () =>
   wire.notes.size > 0 || inputNotes.size > 0 || useSeq.getState().head >= 0;
 wire.scheduler.onVibratoPending = (vibPending) => midi({ vibPending });
+const localKeys = new Map<string, number>();
+const latched = new Set<number>();
+function showLocal() {
+  midi({ local: [...localKeys.values(), ...latched] });
+}
+function resetKeys() {
+  localKeys.clear();
+  latched.clear();
+  midi((s) => ({
+    local: [],
+    external: [],
+    bend: 8192,
+    resetCount: s.resetCount + 1,
+  }));
+}
 export function panic() {
+  resetKeys();
   inputNotes.clear();
   sequencer.stop();
   wire.panic();
@@ -57,10 +82,18 @@ export function panic() {
 export function keyboardOn(n: number, id: string) {
   sequencer.input(n, 100, id);
   if (wire.output) wire.on(n, id);
+  else {
+    if (!latched.delete(n)) localKeys.set(id, n);
+    showLocal();
+  }
 }
 export function keyboardOff(n: number, id: string) {
   sequencer.input(n, 0, id);
   wire.off(n, id);
+  if (localKeys.delete(id)) {
+    if (wire.hold) latched.add(n);
+    showLocal();
+  }
 }
 let timeout: ReturnType<typeof setTimeout> | undefined;
 export function cancelRead() {
@@ -84,7 +117,7 @@ export function readCurrent() {
   timeout = setTimeout(() => {
     cancelRead();
     report(
-      "Error · No CZ reply. Check both cables, channel 1 and MIDI settings."
+      "Error · No CZ reply. Check both cables, channel 1 and MIDI settings.",
     );
   }, 4000);
 }
@@ -97,8 +130,20 @@ function receive(data: Uint8Array) {
   ) {
     if (data[0] >= 144 && data[2]) inputNotes.add(data[1]);
     else inputNotes.delete(data[1]);
+    midi({ external: [...inputNotes] });
     sequencer.input(data[1], data[0] < 144 ? 0 : data[2], "in" + data[1]);
   }
+  if (
+    data.length === 3 &&
+    data[0] === 176 + wire.channel &&
+    [120, 123].includes(data[1])
+  ) {
+    inputNotes.clear();
+    midi({ external: [] });
+    sequencer.resetKeys();
+  }
+  if (data.length === 3 && data[0] === 224 + wire.channel)
+    midi({ bend: data[1] + 128 * data[2] });
   if (!useMidi.getState().reading) return;
   const base = currentSoundReply(data);
   if (!base) return;
@@ -205,6 +250,7 @@ export function route(output: string, channel: number) {
   cancelRead();
   sequencer.stop();
   inputNotes.clear();
+  resetKeys();
   wire.route(device, channel);
   midi({ output: device?.id ?? "", channel });
 }
@@ -219,16 +265,16 @@ export function listen(id: string) {
     listening.onmidimessage = (e) => {
       if (e.data) receive(e.data);
     };
-  midi({ input: listening?.id ?? "" });
+  midi({ input: listening?.id ?? "", external: [] });
 }
 export async function enable() {
   try {
     await connect((a) => {
       const outputs = Array.from(a.outputs.values()).filter(
-          (p) => p.state === "connected"
+          (p) => p.state === "connected",
         ),
         inputs = Array.from(a.inputs.values()).filter(
-          (p) => p.state === "connected"
+          (p) => p.state === "connected",
         );
       const s = useMidi.getState();
       midi({ outputs, inputs });

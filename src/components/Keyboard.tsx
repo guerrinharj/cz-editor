@@ -1,95 +1,8 @@
-import { useEffect, useState } from "react";
-import {
-  panic,
-  keyboardOn,
-  keyboardOff,
-  midi,
-  useMidi,
-  wire,
-  send,
-  route,
-} from "../store";
+import { panic, pitch, midi, useMidi, wire, send, route } from "../store";
 import { seq, clamp } from "../lib/cz101/model";
 import { Toggle, Select } from "./Controls";
 import { Scope } from "./Scope";
 import { Vibrato, Routing } from "./Synthesis";
-const keys = "awsedftgyhujk";
-function Piano() {
-  const oct = useMidi((s) => s.oct),
-    notes = useMidi((s) => s.notes);
-  useEffect(() => {
-    const pressed = new Map<string, number>();
-    function down(e: KeyboardEvent) {
-      if (
-        e.repeat ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey ||
-        (e.target instanceof HTMLElement &&
-          e.target.closest("input,select,textarea,[contenteditable]"))
-      )
-        return;
-      const i = keys.indexOf(e.key.toLowerCase());
-      if (i < 0) return;
-      pressed.set(e.code, oct + i);
-      keyboardOn(oct + i, e.code);
-    }
-    function up(e: KeyboardEvent) {
-      const n = pressed.get(e.code);
-      if (n !== undefined) {
-        keyboardOff(n, e.code);
-        pressed.delete(e.code);
-      }
-    }
-    function blur() {
-      pressed.clear();
-      panic();
-    }
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    window.addEventListener("blur", blur);
-    return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-      window.removeEventListener("blur", blur);
-    };
-  }, [oct]);
-  let white = 0;
-  return (
-    <div className="piano">
-      {seq(37).map((i) => {
-        const n = i + oct,
-          black = [1, 3, 6, 8, 10].includes(i % 12);
-        if (!black) white++;
-        return (
-          <button
-            key={n}
-            aria-label={"MIDI note " + n}
-            className={
-              (black ? "black " : "") + (notes.includes(n) ? "playing" : "")
-            }
-            style={black ? { left: ((white - 0.31) / 22) * 100 + "%" } : {}}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              e.currentTarget.setPointerCapture(e.pointerId);
-              keyboardOn(n, "p" + e.pointerId);
-            }}
-            onLostPointerCapture={(e) => keyboardOff(n, "p" + e.pointerId)}
-            onKeyDown={(e) => {
-              if (!e.repeat && e.key === " ") keyboardOn(n, "space");
-            }}
-            onKeyUp={(e) => {
-              if (e.key === " ") keyboardOff(n, "space");
-            }}
-            onBlur={() => keyboardOff(n, "space")}
-          >
-            {i % 12 === 0 ? "C" + (n / 12 - 1) : keys[i]?.toUpperCase()}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 export function Channel() {
   const channel = useMidi((s) => s.channel);
   return (
@@ -107,11 +20,7 @@ export function Keyboard() {
     retrigger = useMidi((s) => s.retrigger),
     live = useMidi((s) => s.live),
     output = useMidi((s) => s.output);
-  const [bend, setBend] = useState(8192);
-  function pitch(v: number) {
-    wire.bend(v);
-    setBend(v);
-  }
+  const bend = useMidi((s) => s.bend);
   function shift(delta: number) {
     panic();
     midi({ oct: clamp(oct + delta, 12, 84) });
@@ -158,7 +67,6 @@ export function Keyboard() {
             className="panic"
             onClick={() => {
               panic();
-              setBend(8192);
             }}
           >
             Panic
@@ -193,7 +101,6 @@ export function Keyboard() {
           </div>
         </div>
       </div>
-      <Piano />
     </footer>
   );
 }
