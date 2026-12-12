@@ -1,3 +1,4 @@
+import {HardwareSlider,HardwareButton,HardwareLabel} from "./Hardware"
 import { useSeq, write, empty } from "../lib/midi/sequencer";
 import { sequencer, useMidi, ui } from "../store";
 import { seq } from "../lib/cz101/model";
@@ -18,29 +19,29 @@ export function SequencerPanel() {
         {s.length}
       </h2>
       <div className="tools">
-        <button aria-pressed={s.record} onClick={() => sequencer.record()}>
+        <HardwareButton aria-pressed={s.record} onClick={() => sequencer.record()}>
           ● Step Rec
-        </button>
-        <button
+        </HardwareButton>
+        <HardwareButton
           disabled={!output}
           aria-pressed={s.head >= 0}
           onClick={() => sequencer.play()}
         >
           ▶ Play
-        </button>
-        <button onClick={() => sequencer.stop()}>■ Stop</button>
-        <label>
+        </HardwareButton>
+        <HardwareButton onClick={() => sequencer.stop()}>■ Stop</HardwareButton>
+        <HardwareLabel>
           BPM
-          <input
-            type="range"
+          <HardwareSlider
+            
             min={30}
             max={240}
             value={s.bpm}
             onChange={(e) => set({ bpm: +e.target.value })}
           />
           {s.bpm}
-        </label>
-        <label>
+        </HardwareLabel>
+        <HardwareLabel>
           Rate
           <select
             value={s.division}
@@ -52,8 +53,8 @@ export function SequencerPanel() {
               </option>
             ))}
           </select>
-        </label>
-        <label>
+        </HardwareLabel>
+        <HardwareLabel>
           Length
           <select
             value={s.length}
@@ -66,20 +67,20 @@ export function SequencerPanel() {
               <option key={n}>{n + 1}</option>
             ))}
           </select>
-        </label>
-        <button
+        </HardwareLabel>
+        <HardwareButton
           aria-pressed={s.liveTranspose}
           onClick={() => set({ liveTranspose: !s.liveTranspose, transpose: 0 })}
         >
           Key transpose · {s.transpose}
-        </button>
-        <button onClick={() => ui({ tab: "Settings" })}>
+        </HardwareButton>
+        <HardwareButton onClick={() => ui({ tab: "Settings" })}>
           {input ? "MIDI IN ●" : "Set MIDI I/O"}
-        </button>
+        </HardwareButton>
       </div>
       <div className="pattern">
         {s.steps.slice(0, s.length).map((x, i) => (
-          <button
+          <HardwareButton
             key={i}
             aria-pressed={s.cursor === i}
             className={s.head === i ? "current" : ""}
@@ -101,12 +102,12 @@ export function SequencerPanel() {
                 width: (x.notes.length ? (x.velocity / 127) * 100 : 0) + "%",
               }}
             />
-          </button>
+          </HardwareButton>
         ))}
       </div>
       <div className="tools">
         <strong>Step {s.cursor + 1}</strong>
-        <label>
+        <HardwareLabel>
           Note
           <select
             value={step.notes[0] ?? -1}
@@ -123,34 +124,34 @@ export function SequencerPanel() {
               </option>
             ))}
           </select>
-        </label>
-        <button onClick={() => write(empty(), s.record)}>Rest</button>
-        <button onClick={() => write({ ...empty(), tie: true }, s.record)}>
+        </HardwareLabel>
+        <HardwareButton onClick={() => write(empty(), s.record)}>Rest</HardwareButton>
+        <HardwareButton onClick={() => write({ ...empty(), tie: true }, s.record)}>
           Tie
-        </button>
-        <label>
+        </HardwareButton>
+        <HardwareLabel>
           Velocity
-          <input
-            type="range"
+          <HardwareSlider
+            
             min={1}
             max={127}
             value={step.velocity}
             onChange={(e) => write({ ...step, velocity: +e.target.value })}
           />
           {step.velocity}
-        </label>
-        <label>
+        </HardwareLabel>
+        <HardwareLabel>
           Gate
-          <input
-            type="range"
+          <HardwareSlider
+            
             min={5}
             max={100}
             value={step.gate}
             onChange={(e) => write({ ...step, gate: +e.target.value })}
           />
           {step.gate}%
-        </label>
-        <button
+        </HardwareLabel>
+        <HardwareButton
           onClick={() => {
             if (confirm("Clear all 32 steps?")) {
               sequencer.stop();
@@ -159,7 +160,7 @@ export function SequencerPanel() {
           }}
         >
           Clear
-        </button>
+        </HardwareButton>
       </div>
       <p>
         Select a step and edit Note, or arm Step Rec and play a note or chord on

@@ -1,3 +1,4 @@
+import {HardwareButton,HardwareLabel} from "./Hardware"
 import { useRef, useEffect } from "react";
 import { begin, finish } from "../store";
 import { clamp } from "../lib/cz101/model";
@@ -31,7 +32,7 @@ export function NumericInput({
     />
   );
 }
-export function Knob({ label, value, set, max = 99, reset = 0 }: Numeric) {
+export function HardwareKnob({ label, value, set, max = 99, reset = 0 }: Numeric) {
   const drag = useRef({ y: 0, value: 0 }),
     ref = useRef<HTMLDivElement>(null);
   function update(n: number) {
@@ -52,7 +53,7 @@ export function Knob({ label, value, set, max = 99, reset = 0 }: Numeric) {
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
   }, [value, max, set]);
-  const angle = (value / max) * 270;
+
   return (
     <div
       className="control"
@@ -64,7 +65,7 @@ export function Knob({ label, value, set, max = 99, reset = 0 }: Numeric) {
     >
       <div
         ref={ref}
-        className="knob"
+        className="knob" aria-orientation="vertical"
         role="slider"
         tabIndex={0}
         aria-label={label}
@@ -72,9 +73,10 @@ export function Knob({ label, value, set, max = 99, reset = 0 }: Numeric) {
         aria-valuemax={max}
         aria-valuenow={value}
         onPointerDown={(e) => {
-          e.currentTarget.focus();
+          e.currentTarget.focus({preventScroll:true});
+          if(e.button!==0)return;
           begin();
-          drag.current = { y: e.clientY, value };
+          drag.current={y:e.clientY,value}
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
@@ -82,7 +84,7 @@ export function Knob({ label, value, set, max = 99, reset = 0 }: Numeric) {
             update(
               drag.current.value +
                 (drag.current.y - e.clientY) *
-                  (e.shiftKey ? 0.1 : Math.max(0.16, max / 130))
+                  (e.shiftKey ? 0.1 : Math.max(.16,max/130))
             );
         }}
         onLostPointerCapture={finish}
@@ -103,30 +105,17 @@ export function Knob({ label, value, set, max = 99, reset = 0 }: Numeric) {
           }
         }}
       >
-        <svg viewBox="0 0 50 50">
-          {["#555861", "currentColor"].map((stroke, i) => (
-            <circle
-              key={stroke}
-              cx="25"
-              cy="25"
-              r="23"
-              transform="rotate(135 25 25)"
-              fill="none"
-              stroke={stroke}
-              strokeWidth="2"
-              pathLength="360"
-              strokeDasharray={String(i ? angle : 270) + " 360"}
-            />
-          ))}
+        <svg aria-hidden="true" viewBox="0 0 48 48">
+        {Array.from({length:11},(_,i)=><path key={i} d={i%5?"M24 1v2.5":"M24 0v4"} transform={"rotate("+(i*27-135)+" 24 24)"} stroke="currentColor" strokeWidth={i%5?1.2:2}/>)}
         </svg>
-        <i style={{ transform: "rotate(" + (angle - 135) + "deg)" }} />
+        <i aria-hidden="true"><b style={{transform:'rotate('+(value/max*270-135)+'deg)'}}/></i>
       </div>
-      <span>{label}</span>
+      <span className="legend">{label}</span>
       <NumericInput {...{ label, value, set, max }} />
     </div>
   );
 }
-export function Select({
+export function HardwareSelector({
   label,
   value,
   set,
@@ -134,7 +123,7 @@ export function Select({
   start = 0,
 }: Numeric & { options: string[]; start?: number }) {
   return (
-    <label>
+    <HardwareLabel>
       {label}
       <select
         aria-label={label}
@@ -147,10 +136,10 @@ export function Select({
           </option>
         ))}
       </select>
-    </label>
+    </HardwareLabel>
   );
 }
-export function Toggle({
+export function HardwareToggle({
   label,
   on,
   set,
@@ -160,8 +149,8 @@ export function Toggle({
   set: (v: boolean) => void;
 }) {
   return (
-    <button aria-pressed={on} onClick={() => set(!on)}>
+    <HardwareButton aria-pressed={on} onClick={() => set(!on)}>
       {label}
-    </button>
+    </HardwareButton>
   );
 }

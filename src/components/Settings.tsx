@@ -1,3 +1,4 @@
+import {HardwareButton,HardwareLabel} from "./Hardware"
 import {
   readCurrent,
   cancelRead,
@@ -20,8 +21,8 @@ export function Settings() {
         override.
       </p>
       <div className="tools">
-        <button onClick={enable}>Connect MIDI</button>
-        <label>
+        <HardwareButton onClick={enable}>Connect MIDI</HardwareButton>
+        <HardwareLabel>
           Input
           <select value={s.input} onChange={(e) => listen(e.target.value)}>
             <option value="">None</option>
@@ -31,8 +32,8 @@ export function Settings() {
               </option>
             ))}
           </select>
-        </label>
-        <label>
+        </HardwareLabel>
+        <HardwareLabel>
           Output
           <select
             value={s.output}
@@ -45,9 +46,9 @@ export function Settings() {
               </option>
             ))}
           </select>
-        </label>
+        </HardwareLabel>
         <Channel />
-        <label>
+        <HardwareLabel>
           Live interval
           <select
             value={s.interval}
@@ -64,8 +65,8 @@ export function Settings() {
               </option>
             ))}
           </select>
-        </label>
-        <button
+        </HardwareLabel>
+        <HardwareButton
           disabled={!s.output}
           onClick={() => {
             const n = s.oct + 12;
@@ -74,15 +75,15 @@ export function Settings() {
           }}
         >
           Test C
-        </button>
+        </HardwareButton>
       </div>
       <div className="tools">
-        <button
+        <HardwareButton
           disabled={!s.input || !s.output || s.channel !== 0}
           onClick={s.reading ? cancelRead : readCurrent}
         >
           {s.reading ? "Cancel read" : "Read current patch"}
-        </button>
+        </HardwareButton>
         Connect both MIDI directions on CH 1. Select the sound on the CZ first.
         Save after receiving.
       </div>

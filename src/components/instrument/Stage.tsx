@@ -7,6 +7,7 @@ import {
   SRGBColorSpace,
   NoToneMapping,
 } from "three";
+import {matrixPath} from "../Matrix"
 import { useMidi, usePatch } from "../../store";
 import { amplitude, controls } from "./gestures";
 
@@ -26,13 +27,16 @@ function LCD({ anchor }: { anchor: [number, number, number] }) {
   const invalidate = useThree((s) => s.invalidate);
   useLayoutEffect(() => {
     const ctx = (texture.image as HTMLCanvasElement).getContext("2d")!;
-    ctx.fillStyle = "#8b9978";
+    ctx.fillStyle = "#819171";
     ctx.fillRect(0, 0, 512, 112);
     ctx.fillStyle = "#202921";
-    ctx.font = "bold 33px monospace";
-    ctx.fillText("CZ-101  /  EDIT", 18, 41);
-    ctx.font = "bold 46px monospace";
-    ctx.fillText(name.toUpperCase(), 18, 94, 478);
+    ctx.save()
+    ctx.translate(14,12)
+    ctx.scale(4,5)
+    ctx.fill(new Path2D(matrixPath("CZ-101  /  EDIT")))
+    ctx.translate(0,10)
+    ctx.fill(new Path2D(matrixPath(name.slice(0,20))))
+    ctx.restore()
     texture.needsUpdate = true;
     invalidate();
   }, [texture, name, invalidate]);

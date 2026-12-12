@@ -1,6 +1,7 @@
+import {HardwareButton,HardwarePanel} from "./Hardware"
 import { usePatch, edit } from "../store";
 import { WAVES, seq } from "../lib/cz101/model";
-import { Knob, Select } from "./Controls";
+import { HardwareKnob, HardwareSelector } from "./Controls";
 import { useState } from "react";
 import { wavePath } from "../lib/cz101/waveform";
 const paths = seq(9).map((n) => wavePath(n));
@@ -10,12 +11,12 @@ function WaveResult({ a, b }: { a: number; b: number }) {
   return (
     <>
       <div className="waveMode">
-        <button aria-pressed={!sequence} onClick={() => setSequence(false)}>
+        <HardwareButton aria-pressed={!sequence} onClick={() => setSequence(false)}>
           Σ A + B
-        </button>
-        <button aria-pressed={sequence} onClick={() => setSequence(true)}>
+        </HardwareButton>
+        <HardwareButton aria-pressed={sequence} onClick={() => setSequence(true)}>
           CZ A → B
-        </button>
+        </HardwareButton>
       </div>
       {sequence ? (
         <Wave n={a} b={b} />
@@ -27,11 +28,11 @@ function WaveResult({ a, b }: { a: number; b: number }) {
           preserveAspectRatio="none"
         >
           <title>Visual sum only · CZ plays alternating cycles</title>
-          <path d="M0 20H400" stroke="#555864" strokeDasharray="4 4" />
+          <path d="M0 20H400" stroke="var(--ruling)" strokeDasharray="4 4" />
           <path
             d={sums[a][b]}
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.5"
             fill="none"
             vectorEffect="non-scaling-stroke"
           />
@@ -53,7 +54,7 @@ export function Wave({ n, b = 0 }: { n: number; b?: number }) {
       preserveAspectRatio="none"
     >
       <title>{description} · DCO cycle sequence, before DCW shaping</title>
-      <path d="M0 20H800" stroke="#555864" strokeDasharray="2 3" />
+      <path d="M0 20H800" stroke="var(--ruling)" strokeDasharray="2 3" />
       {[n, b || n].map((wave, i) => (
         <path
           key={i}
@@ -73,21 +74,21 @@ export function LinePanel({ i }: { i: number }) {
     mode = usePatch((s) => s.tone.patch.mode),
     active = i ? mode === 1 || mode === 3 : mode !== 1;
   return (
-    <section>
+    <HardwarePanel>
       <h2 className={active ? "lit" : ""}>
-        <button
+        <HardwareButton
           aria-pressed={active}
           title="Toggle line"
           onClick={() => edit((p) => (p.mode = active ? 1 - i : 3))}
         >
-          ⏻
-        </button>{" "}
-        Line 0{i + 1}
-        <button
+          Line {i + 1}
+        </HardwareButton>{" "}
+        <span className="sectionPrint">DCO {i+1} &nbsp; Wave form</span>
+        <HardwareButton
           onClick={() => edit((p) => (p.lines[1 - i] = structuredClone(q)))}
         >
           Copy line → {2 - i}
-        </button>
+        </HardwareButton>
       </h2>
       <div className="row oscillators">
         <div className="wave">
@@ -108,7 +109,7 @@ export function LinePanel({ i }: { i: number }) {
                     vectorEffect="non-scaling-stroke"
                   />
                 </svg>
-                <Select
+                <HardwareSelector
                   label={j ? "B" : "A"}
                   value={q[k]}
                   start={1 - j}
@@ -128,7 +129,7 @@ export function LinePanel({ i }: { i: number }) {
           </div>
         </div>
         {(["DCWkey", "DCAkey"] as const).map((k) => (
-          <Knob
+          <HardwareKnob
             key={k}
             label={k.slice(0, 3) + " KF"}
             value={q[k]}
@@ -137,21 +138,21 @@ export function LinePanel({ i }: { i: number }) {
           />
         ))}
       </div>
-    </section>
+    </HardwarePanel>
   );
 }
 export function Structure() {
   const p = usePatch((s) => s.tone.patch);
   return (
-    <div className="structure">
+    <div className="structure"><h2>Line select / Detune</h2>
       <div className="row">
-        <Select
+        <HardwareSelector
           label="Line select"
           value={p.mode}
           options={["1", "2", "1 + 1′", "1 + 2′"]}
           set={(v) => edit((t) => (t.mode = v))}
         />
-        <Select
+        <HardwareSelector
           label="Octave"
           value={p.oct}
           options={["0", "+1", "−1"]}
@@ -159,14 +160,14 @@ export function Structure() {
         />
       </div>
       <div className="row">
-        <Select
+        <HardwareSelector
           label="Detune"
           options={["+", "−"]}
           value={p.sign}
           set={(v) => edit((t) => (t.sign = v))}
         />
         {(["detOct", "detNote", "fine"] as const).map((k, j) => (
-          <Knob
+          <HardwareKnob
             key={k}
             label={["Oct", "Note", "Fine"][j]}
             value={p[k]}
@@ -182,14 +183,14 @@ export function Vibrato() {
   const p = usePatch((s) => s.tone.patch);
   return (
     <div className="row vibrato">
-      <Select
+      <HardwareSelector
         label="Vibrato"
         options={["Triangle", "Saw ↑", "Saw ↓", "Square"]}
         value={p.vwave}
         set={(v) => edit((t) => (t.vwave = v))}
       />
       {(["delay", "rate", "depth"] as const).map((k) => (
-        <Knob
+        <HardwareKnob
           key={k}
           label={k}
           value={p[k]}
@@ -203,13 +204,13 @@ export function Routing() {
   const p = usePatch((s) => s.tone.patch);
   return (
     <div className="routing">
-      <Select
+      <HardwareSelector
         label="Line select"
         value={p.mode}
         options={["1", "2", "1 + 1′", "1 + 2′"]}
         set={(v) => edit((t) => (t.mode = v))}
       />
-      <Select
+      <HardwareSelector
         label="Modulation"
         options={["Off", "Ring", "Noise"]}
         value={p.mod}

@@ -1,3 +1,4 @@
+import {HardwareLCD} from "./Hardware"
 import { useState, useMemo, type PointerEvent } from "react";
 import { usePatch, useMidi, edit, begin, finish } from "../store";
 import { clamp } from "../lib/cz101/model";
@@ -47,7 +48,7 @@ export function Scope() {
     });
   }
   return (
-    <div className="lcd scope">
+    <HardwareLCD className="scope">
       <div>
         <strong>{tone.name}</strong>
         <small>{waiting ? "VIB PENDING" : "PREVIEW · TX " + tx}</small>
@@ -69,7 +70,7 @@ export function Scope() {
         onLostPointerCapture={finish}
       >
         <title>Estimated single note · {hint}</title>
-        <path d="M0 50H960" stroke="#778394" strokeDasharray="4 6" />
+        <path d="M0 50H960" stroke="var(--lcd-ink)" strokeDasharray="4 6" />
         <path
           d={path}
           stroke="currentColor"
@@ -84,12 +85,12 @@ export function Scope() {
               y="0"
               width="320"
               height="100"
-              fill="var(--gold)"
+              fill="var(--lcd-ink)"
               opacity=".12"
             />
             <path
               d="M320 0V100 M640 0V100"
-              stroke="var(--gold)"
+              stroke="var(--lcd-ink)"
               strokeDasharray="5 5"
             />
           </g>
@@ -103,12 +104,12 @@ export function Scope() {
             >
               <path
                 d="M-960 0H960 M0 -100V100"
-                stroke="var(--gold)"
+                stroke="var(--lcd-ink)"
                 strokeDasharray="3 4"
                 vectorEffect="non-scaling-stroke"
                 opacity=".55"
               />
-              <ellipse rx="9" ry="5" fill="var(--gold)" />
+              <ellipse rx="9" ry="5" fill="var(--lcd-ink)" />
             </g>
           )
         )}
@@ -126,6 +127,6 @@ export function Scope() {
         </select>
         <small>{hint}</small>
       </div>
-    </div>
+    </HardwareLCD>
   );
 }

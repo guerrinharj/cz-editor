@@ -1,3 +1,5 @@
+import {HardwareButton,HardwareLCD,PanelDiagrams} from "./Hardware"
+import {Matrix} from "./Matrix"
 import { useState, useRef } from "react";
 import { categories, defaults, pack, unpack, type Tone } from "../lib/storage";
 import { decode, parse } from "../lib/cz101/codec";
@@ -68,16 +70,20 @@ export function Top() {
       <strong className="brand">
         CZ<span>–101</span> <b>EDITOR</b>
       </strong>
+      <PanelDiagrams/>
       <div className="preset">
-        <button
+        <HardwareButton
           disabled={!tones.length}
           aria-label="Previous"
           onClick={() => step(-1)}
         >
           ◀
-        </button>
+        </HardwareButton>
+        <HardwareLCD className="patchDisplay">
+          <Matrix text={at<0?"EDIT": "MEMORY "+String(at+1).padStart(2,"0")+(tone.favorite?"   FAVORITE":"")}/>
+          <Matrix text={tone.name}/>
         <select
-          aria-label="Preset"
+          title={tone.name} aria-label="Preset"
           value={tone.id}
           onChange={(e) => change(tones.find((x) => x.id === e.target.value)!)}
         >
@@ -88,24 +94,24 @@ export function Top() {
               {t.favorite ? " ★" : ""}
             </option>
           ))}
-        </select>
-        <button
+        </select></HardwareLCD>
+        <HardwareButton
           disabled={!tones.length}
           aria-label="Next"
           onClick={() => step(1)}
         >
           ▶
-        </button>
+        </HardwareButton>
       </div>
-      <button disabled={!past.length} onClick={() => historyMove()}>
+      <HardwareButton disabled={!past.length} onClick={() => historyMove()}>
         Undo
-      </button>
-      <button disabled={!future.length} onClick={() => historyMove(true)}>
+      </HardwareButton>
+      <HardwareButton disabled={!future.length} onClick={() => historyMove(true)}>
         Redo
-      </button>
-      <button disabled={!ready} onClick={() => save(tone)}>
+      </HardwareButton>
+      <HardwareButton disabled={!ready} onClick={() => save(tone)}>
         Save
-      </button>
+      </HardwareButton>
       <input
         type="file"
         ref={file}
@@ -117,17 +123,17 @@ export function Top() {
           e.target.value = "";
         }}
       />
-      <button disabled={!ready} onClick={() => file.current?.click()}>
+      <HardwareButton disabled={!ready} onClick={() => file.current?.click()}>
         Import
-      </button>
-      <button
+      </HardwareButton>
+      <HardwareButton
         onClick={() => download((tone.name || "CZ101") + ".syx", bytes())}
       >
         Export .syx
-      </button>
-      <button className="status" onClick={() => ui({ tab: "Settings" })}>
-        {output ? "● MIDI OUT" : "○ MIDI offline"} ⚙
-      </button>
+      </HardwareButton>
+      <HardwareButton indicator={!!output} className="status" onClick={() => ui({ tab: "Settings" })}>
+        {output ? "MIDI OUT" : "MIDI offline"}
+      </HardwareButton>
     </header>
   );
 }
@@ -155,11 +161,11 @@ export function Library() {
             <option key={c}>{c}</option>
           ))}
         </select>
-        <button onClick={() => save(t)}>Save patch</button>
-        <button onClick={() => change(fresh(defaults[0], "New Tone"))}>
+        <HardwareButton onClick={() => save(t)}>Save patch</HardwareButton>
+        <HardwareButton onClick={() => change(fresh(defaults[0], "New Tone"))}>
           New
-        </button>
-        <button
+        </HardwareButton>
+        <HardwareButton
           onClick={() => {
             const copy = fresh(t, t.name + " copy");
             change(copy);
@@ -167,8 +173,8 @@ export function Library() {
           }}
         >
           Duplicate
-        </button>
-        <button
+        </HardwareButton>
+        <HardwareButton
           onClick={() =>
             change({
               ...fresh(t, "Random Tone"),
@@ -178,14 +184,14 @@ export function Library() {
           }
         >
           Random
-        </button>
-        <button
+        </HardwareButton>
+        <HardwareButton
           onClick={() =>
             download("CZ-library.json", JSON.stringify(pack(tones)))
           }
         >
           Backup
-        </button>
+        </HardwareButton>
       </div>
       <div className="tools">
         <input
@@ -204,9 +210,9 @@ export function Library() {
             <option key={c}>{c}</option>
           ))}
         </select>
-        <button aria-pressed={fav} onClick={() => favorites(!fav)}>
+        <HardwareButton aria-pressed={fav} onClick={() => favorites(!fav)}>
           ★ Favorites
-        </button>
+        </HardwareButton>
       </div>
       {tones
         .filter(
@@ -217,7 +223,7 @@ export function Library() {
         )
         .map((x) => (
           <div className="entry" key={x.id}>
-            <button
+            <HardwareButton
               aria-label={"Favorite " + x.name}
               onClick={() => {
                 save({ ...x, favorite: !x.favorite });
@@ -225,19 +231,19 @@ export function Library() {
               }}
             >
               {x.favorite ? "★" : "☆"}
-            </button>
-            <button aria-pressed={x.id === t.id} onClick={() => change(x)}>
+            </HardwareButton>
+            <HardwareButton aria-pressed={x.id === t.id} onClick={() => change(x)}>
               {x.name}
-            </button>
+            </HardwareButton>
             {x.category}
-            <button
+            <HardwareButton
               onClick={() => {
                 if (confirm("Delete " + x.name + "?"))
                   void persist(tones.filter((v) => v.id !== x.id));
               }}
             >
               Delete
-            </button>
+            </HardwareButton>
           </div>
         ))}
     </article>

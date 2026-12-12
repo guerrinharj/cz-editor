@@ -1,6 +1,7 @@
+import {HardwareButton} from "./components/Hardware"
 import { SequencerPanel } from "./components/Sequencer";
 import "./panel.css";
-import { useEffect } from "react";
+import { useEffect,useState } from "react";
 import { useUI, ui } from "./store";
 import { Top, Library } from "./components/Library";
 import { LinePanel, Structure, Modulation } from "./components/Synthesis";
@@ -10,6 +11,7 @@ import { Instrument } from "./components/instrument/Instrument";
 import { Keyboard } from "./components/Keyboard";
 import styles from "./instrument.module.css";
 export function App() {
+  const [line,setLine]=useState(0)
   const { tab, native, notice } = useUI(),
     large = tab === "Envelopes";
   useEffect(() => {
@@ -22,7 +24,7 @@ export function App() {
     <div className={styles.instrument}>
       <Top />
       <Instrument />
-      <nav>
+      <nav aria-label="Editor"><small className="groupName">Programmer</small>
         {[
           "Synthesis",
           "Envelopes",
@@ -31,38 +33,39 @@ export function App() {
           "Patch Library",
           "Settings",
         ].map((x) => (
-          <button
+          <HardwareButton
             key={x}
             aria-pressed={tab === x}
             onClick={() => ui({ tab: x })}
           >
             {x}
-          </button>
+          </HardwareButton>
         ))}
-        <div>
+        <div><small className="groupName">Data entry</small>
           {["Analog", "Native"].map((x, i) => (
-            <button
+            <HardwareButton
               key={x}
               aria-pressed={native === !!i}
               onClick={() => ui({ native: !!i })}
             >
               {x}
-            </button>
+            </HardwareButton>
           ))}
         </div>
       </nav>
       {notice && (
-        <button
+        <HardwareButton
           className="toast"
           role="status"
           onClick={() => ui({ notice: "" })}
         >
           {notice} ×
-        </button>
+        </HardwareButton>
       )}
       <main key={tab}>
         {tab === "Synthesis" || large ? (
-          <div className="workspace">
+          <div className="workspace" data-line={line}>
+ <div className="lineSwitch">{[0,1].map(i=><HardwareButton key={i} aria-pressed={line===i} onClick={()=>setLine(i)}>Edit line {i+1}</HardwareButton>)}</div>
             {!large && (
               <div className="upper">
                 <LinePanel i={0} />

@@ -31,6 +31,29 @@ for (const [width, height] of [
               document.querySelector("main")!.clientWidth + 1,
         ),
       ).toBe(true);
+      // Test the rendered position, including any clipping by main, without
+      // scrolling the knob into view as Playwright's click action would do.
+      const layout=await page.evaluate(()=>{
+        const main=document.querySelector("main")!
+        const box=main.getBoundingClientRect()
+        const visible=Array.from(main.querySelectorAll<HTMLElement>(".control")).filter(el=>el.offsetWidth>0)
+        const clipped=visible.filter(el=>{
+          const r=el.getBoundingClientRect()
+          return r.top<box.top-1||r.bottom>box.bottom+1||r.left<0||r.right>innerWidth+1
+        })
+        return {clipped:clipped.map(el=>el.innerText),hiddenHeight:main.scrollHeight-main.clientHeight,graphs:[...document.querySelectorAll<HTMLElement>(".graph")].filter(g=>g.offsetWidth).map(g=>g.offsetHeight)}
+      })
+      expect(layout.clipped).toEqual([])
+      expect(layout.hiddenHeight).toBeLessThanOrEqual(1)
+      expect(Math.min(...layout.graphs)).toBeGreaterThan(38)
+      if(mode==="Analog"){
+        await expect(page.locator(".params .knob:visible").first()).toBeInViewport({ratio:1})
+        if(width===390){
+          await page.getByRole("button",{name:"Edit line 2"}).click()
+          await expect(page.locator(".params .knob:visible").last()).toBeInViewport({ratio:1})
+          await page.getByRole("button",{name:"Edit line 1"}).click()
+        }
+      }
       await page.screenshot({
         path: info.outputPath(width + "-" + mode + ".png"),
       });

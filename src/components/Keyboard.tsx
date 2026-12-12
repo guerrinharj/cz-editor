@@ -1,12 +1,13 @@
+import {HardwareSlider,HardwareButton,HardwareLabel} from "./Hardware"
 import { panic, pitch, midi, useMidi, wire, send, route } from "../store";
 import { seq, clamp } from "../lib/cz101/model";
-import { Toggle, Select } from "./Controls";
+import { HardwareToggle, HardwareSelector } from "./Controls";
 import { Scope } from "./Scope";
 import { Vibrato, Routing } from "./Synthesis";
 export function Channel() {
   const channel = useMidi((s) => s.channel);
   return (
-    <Select
+    <HardwareSelector
       label="CH"
       value={channel}
       options={seq(16).map((i) => String(i + 1))}
@@ -34,9 +35,9 @@ export function Keyboard() {
         </div>
       )}
       <div className="deck">
-        <label className="bend">
-          <input
-            type="range"
+        <HardwareLabel className="bend">
+          <HardwareSlider
+            
             aria-label="Pitch bend"
             min={0}
             max={16383}
@@ -48,13 +49,13 @@ export function Keyboard() {
             onBlur={() => pitch(8192)}
           />
           Bend
-        </label>
+        </HardwareLabel>
         <div className="play">
           <div>
-            <button onClick={() => shift(-12)}>−</button> C{oct / 12 - 1}{" "}
-            <button onClick={() => shift(12)}>+</button>
+            <HardwareButton onClick={() => shift(-12)}>−</HardwareButton> C{oct / 12 - 1}{" "}
+            <HardwareButton onClick={() => shift(12)}>+</HardwareButton>
           </div>
-          <Toggle
+          <HardwareToggle
             label="Hold"
             on={hold}
             set={(v) => {
@@ -63,24 +64,24 @@ export function Keyboard() {
               midi({ hold: v });
             }}
           />
-          <button
+          <HardwareButton
             className="panic"
             onClick={() => {
               panic();
             }}
           >
             Panic
-          </button>
+          </HardwareButton>
         </div>
         <Vibrato />
         <Scope />
         <Routing />
         <div className="midi">
           <Channel />
-          <button disabled={!output} onClick={() => send(true)}>
+          <HardwareButton disabled={!output} onClick={() => send(true)}>
             Send
-          </button>
-          <Toggle
+          </HardwareButton>
+          <HardwareToggle
             label="Live Send"
             on={live}
             set={(v) => {
@@ -90,7 +91,7 @@ export function Keyboard() {
             }}
           />
           <div title="Restarts held notes after SysEx. May cause audible gaps.">
-            <Toggle
+            <HardwareToggle
               label="Retrigger"
               on={retrigger}
               set={(v) => {

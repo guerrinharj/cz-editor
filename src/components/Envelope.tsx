@@ -1,3 +1,4 @@
+import {HardwareButton,HardwarePanel} from "./Hardware"
 import { useState, useRef } from "react";
 import {
   type Kind,
@@ -15,9 +16,9 @@ import {
   visualDuration,
 } from "../lib/cz101/analog";
 import { usePatch, useUI, edit, begin, finish } from "../store";
-import { Knob, Select, NumericInput } from "./Controls";
+import { HardwareKnob, HardwareSelector, NumericInput } from "./Controls";
 type Props = { env: Envelope; kind: Kind; set: (e: Envelope) => void };
-function Graph({ env, kind, set, p }: { p: Analog | null } & Props) {
+export function HardwareEnvelope({ env, kind, set, p }: { p: Analog | null } & Props) {
   const drag = useRef<{
     i: number;
     x: number;
@@ -43,6 +44,7 @@ function Graph({ env, kind, set, p }: { p: Analog | null } & Props) {
   const path = points.slice(0, p ? 5 : env.e + 2).join(" ");
   return (
     <div className="graph">
+      <div className="scale" aria-hidden="true"><span>99</span><span>50</span><span>0</span></div>
       <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
@@ -90,7 +92,7 @@ function Graph({ env, kind, set, p }: { p: Analog | null } & Props) {
           points={path}
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
+          strokeWidth="var(--stroke)"
           vectorEffect="non-scaling-stroke"
         />
         {points.map(([x, y], i) =>
@@ -102,9 +104,9 @@ function Graph({ env, kind, set, p }: { p: Analog | null } & Props) {
               rx="1"
               ry="2.4"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="var(--stroke)"
               vectorEffect="non-scaling-stroke"
-              fill="#20222a"
+              fill="var(--plot)"
               opacity={!p && i > env.e + 1 ? 0.4 : 1}
               onPointerDown={(event) => {
                 if (!p && !useUI.getState().native) return;
@@ -135,14 +137,14 @@ function Native({ env, set, kind }: Props) {
   return (
     <div className="native">
       <div className="row">
-        <Select
+        <HardwareSelector
           label="Sustain"
           start={-1}
           options={["—", ...seq(env.e).map((i) => String(i + 1))]}
           value={env.s}
           set={(v) => update((e) => (e.s = v))}
         />
-        <Select
+        <HardwareSelector
           label="End"
           options={seq(8).map((i) => String(i + 1))}
           value={env.e}
@@ -188,33 +190,33 @@ export function EnvelopePanel({ i, large }: { i: number; large: boolean }) {
   };
   const init = analogParams(makePatch().lines[0][kind], kind)!;
   return (
-    <section
+    <HardwarePanel
       className={"env " + kind}
       aria-label={"Line " + (i + 1) + " envelope"}
     >
       {large && <h2>Line 0{i + 1}</h2>}
       <div className="tabs">
         {kinds.map((k, j) => (
-          <button key={k} aria-pressed={k === kind} onClick={() => choose(k)}>
-            {["Pitch", "Filter", "Amp"][j]} <small>{k}</small>
-          </button>
+          <HardwareButton key={k} aria-pressed={k === kind} onClick={() => choose(k)}>
+            <small>{k} {i+1}</small> {["Pitch", "Filter", "Amp"][j]}
+          </HardwareButton>
         ))}
-        <button
+        <HardwareButton
           title="Copy envelope"
           onClick={() =>
             edit((t) => (t.lines[1 - i][kind] = structuredClone(env)))
           }
         >
           Copy → {2 - i}
-        </button>
+        </HardwareButton>
       </div>
-      <Graph {...{ p, env, kind, set }} />
+      <HardwareEnvelope {...{ p, env, kind, set }} />
       {native ? (
         <Native {...{ env, kind, set }} />
       ) : p ? (
         <div className="row params">
           {(Object.keys(fields) as (keyof Analog)[]).map((k) => (
-            <Knob
+            <HardwareKnob
               key={k}
               label={fields[k]!}
               reset={init[k]}
@@ -226,13 +228,13 @@ export function EnvelopePanel({ i, large }: { i: number; large: boolean }) {
       ) : (
         <div className="warning">
           Custom envelope · ADSR replaces native stages. Undo available.{" "}
-          <button
+          <HardwareButton
             onClick={() => set(nativeAnalog(simplifiedParams(env, kind), kind))}
           >
             Convert to ADSR
-          </button>
+          </HardwareButton>
         </div>
       )}
-    </section>
+    </HardwarePanel>
   );
 }
