@@ -2,7 +2,15 @@ import { HardwareButton, HardwareLCD, PanelDiagrams } from "./Hardware";
 import { MidiNotice } from "./MidiNotice";
 import { Matrix } from "./Matrix";
 import { useState, useRef, useLayoutEffect } from "react";
-import { categories, defaults, pack, unpack, type Tone } from "../lib/storage";
+import {
+  categories,
+  defaults,
+  isFactory,
+  factoryBank,
+  mergeLibrary,
+  userBank,
+  type Tone,
+} from "../lib/storage";
 import { decode, parse } from "../lib/cz101/codec";
 import { randomPatch } from "../lib/cz101/model";
 import {
@@ -25,9 +33,15 @@ function download(name: string, data: BlobPart) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function fresh(t: Tone, name: string) {
-  return { ...t, id: crypto.randomUUID(), name, favorite: false };
+  return {
+    ...structuredClone(t),
+    id: crypto.randomUUID(),
+    name,
+    favorite: false,
+  };
 }
 function save(t: Tone) {
+  if (isFactory(t)) return;
   const list = useUI.getState().tones;
   void persist(
     list.some((x) => x.id === t.id)
@@ -37,20 +51,30 @@ function save(t: Tone) {
 }
 async function load(file: File) {
   try {
-    const entries = file.name.toLowerCase().endsWith(".json")
-      ? unpack(JSON.parse(await file.text())).map((t) => ({
-          ...t,
-          id: crypto.randomUUID(),
-        }))
-      : parse(new Uint8Array(await file.arrayBuffer())).map((base, i, all) => ({
-          ...fresh(
-            defaults[0],
-            file.name.replace(/\.[^.]+$/, "") +
-              (all.length > 1 ? " " + (i + 1) : ""),
-          ),
-          base,
-          patch: decode(base),
-        }));
+    if (file.name.toLowerCase().endsWith(".json")) {
+      const data = JSON.parse(await file.text());
+      const previous = useUI.getState().tones;
+      const merged = mergeLibrary(previous, data);
+      if (
+        merged.length === previous.length &&
+        merged.every((t, i) => t === previous[i])
+      ) {
+        ui({ notice: "Library already up to date" });
+      } else await persist(merged);
+      ui({ tab: "Patch Library" });
+      return;
+    }
+    const entries = parse(new Uint8Array(await file.arrayBuffer())).map(
+      (base, i, all) => ({
+        ...fresh(
+          defaults[0],
+          file.name.replace(/\.[^.]+$/, "") +
+            (all.length > 1 ? " " + (i + 1) : ""),
+        ),
+        base,
+        patch: decode(base),
+      }),
+    );
     if (!entries.length) throw Error("No valid CZ patches");
     recall(entries[0]);
     await persist([...useUI.getState().tones, ...entries]);
@@ -102,11 +126,12 @@ function PatchNameButton({
   const [category, setCategory] = useState(tone.category);
   const name = draft.trim();
   const action = rename ? "Rename" : "Save";
+  const factory = isFactory(tone);
   function commit(copy = false) {
-    if (!name) return;
+    if (!name || (factory && !copy)) return;
     const current = usePatch.getState().tone;
     const saved = copy
-      ? { ...tone, id: crypto.randomUUID(), name, category }
+      ? { ...structuredClone(tone), id: crypto.randomUUID(), name, category }
       : { ...tone, name, category };
     if (!rename || current.id === tone.id) {
       const next = rename
@@ -149,7 +174,7 @@ function PatchNameButton({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              commit();
+              commit(factory);
             }}
           >
             <label>
@@ -167,12 +192,19 @@ function PatchNameButton({
               Category
               <CategorySelect value={category} onSelect={setCategory} />
             </label>
+            {factory && <p>Factory patch · Save a copy in User Patches.</p>}
             <div className="tools">
-              <HardwareButton type="submit" disabled={!name}>
-                {rename ? "Rename" : "Save patch"}
-              </HardwareButton>
+              {!factory && (
+                <HardwareButton type="submit" disabled={!name}>
+                  {rename ? "Rename" : "Save patch"}
+                </HardwareButton>
+              )}
               {!rename && (
-                <HardwareButton disabled={!name} onClick={() => commit(true)}>
+                <HardwareButton
+                  type={factory ? "submit" : "button"}
+                  disabled={!name}
+                  onClick={factory ? undefined : () => commit(true)}
+                >
                   Save as copy
                 </HardwareButton>
               )}
@@ -278,11 +310,20 @@ export function Top() {
               </option>
             )}
             {at < 0 && <option value={tone.id}>{tone.name}</option>}
-            {tones.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-                {t.favorite ? " ★" : ""}
-              </option>
+            {[true, false].map((factory) => (
+              <optgroup
+                key={String(factory)}
+                label={factory ? "Factory Patches" : "User Patches"}
+              >
+                {tones
+                  .filter((t) => isFactory(t) === factory)
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                      {t.favorite ? " ★" : ""}
+                    </option>
+                  ))}
+              </optgroup>
             ))}
           </select>
         </HardwareLCD>
@@ -334,7 +375,21 @@ export function Top() {
     </header>
   );
 }
+function duplicate(t: Tone) {
+  const copy = fresh(t, t.name + " copy");
+  change(copy);
+  save(copy);
+}
+function exportBank(tones: Tone[], factory = false) {
+  const data = factory ? factoryBank(tones) : userBank(tones);
+  download(
+    factory ? "factory-patches.json" : "CZ-library.json",
+    JSON.stringify(data, null, 2) + "\n",
+  );
+}
 export function Library() {
+  const file = useRef<HTMLInputElement>(null);
+  const ready = useUI((s) => s.ready);
   const tones = useUI((s) => s.tones),
     t = usePatch((s) => s.tone);
   const [q, query] = useState(""),
@@ -354,25 +409,21 @@ export function Library() {
           onSelect={(category) => change({ ...t, category })}
         />
         <HardwareButton
-          disabled={!t.name.trim()}
+          disabled={!ready || !t.name.trim()}
           onClick={() => {
-            const named = { ...t, name: t.name.trim() };
-            if (named.name !== t.name) change(named);
+            const named = isFactory(t)
+              ? fresh(t, t.name.trim())
+              : { ...t, name: t.name.trim() };
+            if (named.id !== t.id || named.name !== t.name) change(named);
             save(named);
           }}
         >
-          Save patch
+          {isFactory(t) ? "Save as copy" : "Save patch"}
         </HardwareButton>
         <HardwareButton onClick={() => change(fresh(defaults[0], "New Tone"))}>
           New
         </HardwareButton>
-        <HardwareButton
-          onClick={() => {
-            const copy = fresh(t, t.name + " copy");
-            change(copy);
-            save(copy);
-          }}
-        >
+        <HardwareButton disabled={!ready} onClick={() => duplicate(t)}>
           Duplicate
         </HardwareButton>
         <HardwareButton
@@ -386,13 +437,33 @@ export function Library() {
         >
           Random
         </HardwareButton>
-        <HardwareButton
-          onClick={() =>
-            download("CZ-library.json", JSON.stringify(pack(tones)))
-          }
-        >
-          Backup
+        <HardwareButton disabled={!ready} onClick={() => exportBank(tones)}>
+          Export Library
         </HardwareButton>
+        <input
+          ref={file}
+          type="file"
+          aria-label="Library JSON"
+          hidden
+          accept=".json"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void load(f);
+            e.target.value = "";
+          }}
+        />
+        <HardwareButton disabled={!ready} onClick={() => file.current?.click()}>
+          Import Library
+        </HardwareButton>
+        {import.meta.env.DEV && (
+          <HardwareButton
+            disabled={!ready}
+            title="Export factory and saved user patches for src/data/factory-patches.json"
+            onClick={() => exportBank(tones, true)}
+          >
+            Export Factory JSON
+          </HardwareButton>
+        )}
       </div>
       <div className="tools">
         <input
@@ -415,52 +486,91 @@ export function Library() {
           ★ Favorites
         </HardwareButton>
       </div>
-      {tones
-        .filter(
-          (x) =>
-            (!cat || x.category === cat) &&
-            (!fav || x.favorite) &&
-            x.name.toLowerCase().includes(q.toLowerCase()),
-        )
-        .map((x) => (
-          <div className="entry" key={x.id}>
-            <HardwareButton
-              aria-label={"Favorite " + x.name}
-              onClick={() => {
-                save({ ...x, favorite: !x.favorite });
-                if (x.id === t.id) change({ ...t, favorite: !x.favorite });
-              }}
-            >
-              {x.favorite ? "★" : "☆"}
-            </HardwareButton>
-            <HardwareButton
-              aria-pressed={matchesMemory(x, t)}
-              onClick={() => {
-                recall(x);
-                ui({ tab: "Synthesis" });
-              }}
-            >
-              {x.name}
-            </HardwareButton>
-            <CategorySelect
-              label={"Category · " + x.name}
-              value={x.category}
-              onSelect={(category) => {
-                save({ ...x, category });
-                if (t.id === x.id) change({ ...t, category });
-              }}
-            />
-            <PatchNameButton tone={x} rename />
-            <HardwareButton
-              onClick={() => {
-                if (confirm("Delete " + x.name + "?"))
-                  void persist(tones.filter((v) => v.id !== x.id));
-              }}
-            >
-              Delete
-            </HardwareButton>
-          </div>
-        ))}
+      {[true, false].map((factory) => {
+        const rows = tones
+          .filter((x) => isFactory(x) === factory)
+          .filter(
+            (x) =>
+              (!cat || x.category === cat) &&
+              (!fav || x.favorite) &&
+              x.name.toLowerCase().includes(q.toLowerCase()),
+          );
+        return (
+          <section key={String(factory)}>
+            <h2>
+              {factory ? "Factory Patches" : "User Patches"} · {rows.length}
+            </h2>
+            {!rows.length && (
+              <p>
+                {!factory && !q && !cat && !fav
+                  ? "Save a copy or import a library to add user patches."
+                  : "No matching patches."}
+              </p>
+            )}
+            {rows.map((x) => (
+              <div className="entry" key={x.id}>
+                <HardwareButton
+                  disabled={!ready}
+                  aria-label={"Favorite " + x.name}
+                  onClick={() => {
+                    void persist(
+                      tones.map((item) =>
+                        item === x
+                          ? { ...item, favorite: !item.favorite }
+                          : item,
+                      ),
+                    );
+                    if (x.id === t.id) change({ ...t, favorite: !x.favorite });
+                  }}
+                >
+                  {x.favorite ? "★" : "☆"}
+                </HardwareButton>
+                <HardwareButton
+                  aria-pressed={matchesMemory(x, t)}
+                  onClick={() => {
+                    recall(x);
+                    ui({ tab: "Synthesis" });
+                  }}
+                >
+                  {x.name}
+                </HardwareButton>
+                {factory ? (
+                  <>
+                    {x.category}
+                    <HardwareButton
+                      aria-label={"Duplicate " + x.name}
+                      disabled={!ready}
+                      onClick={() => duplicate(x)}
+                    >
+                      Duplicate
+                    </HardwareButton>
+                  </>
+                ) : (
+                  <>
+                    <CategorySelect
+                      label={"Category · " + x.name}
+                      value={x.category}
+                      onSelect={(category) => {
+                        save({ ...x, category });
+                        if (t.id === x.id) change({ ...t, category });
+                      }}
+                    />
+                    <PatchNameButton tone={x} rename />
+                    <HardwareButton
+                      onClick={() => {
+                        if (confirm("Delete " + x.name + "?"))
+                          void persist(tones.filter((v) => v.id !== x.id));
+                      }}
+                    >
+                      Delete
+                    </HardwareButton>
+                  </>
+                )}
+              </div>
+            ))}
+          </section>
+        );
+      })}
     </article>
   );
 }

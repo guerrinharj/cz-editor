@@ -1,75 +1,113 @@
-import { type Patch, factory } from "./cz101/model";
-import { encode, decode } from "./cz101/codec";
-export interface Tone {
-  id: string;
-  name: string;
-  category: string;
-  favorite: boolean;
-  patch: Patch;
-  base?: Uint8Array;
+import { defaults, mergeLibrary, userBank, type Tone } from "./patchLibrary";
+export * from "./patchLibrary";
+
+export const libraryKey = "cz-editor.library";
+// Only inspect CZ-specific library keys on this origin.
+const previousKey =
+  /^cz(?:101|editor)?(?:user)?(?:patches|library|patchlibrary|tones)(?:v\d+)?$/i;
+export class MigrationError extends Error {
+  constructor(
+    public recovered: Tone[],
+    reason: unknown,
+  ) {
+    super("Migration incomplete · " + String(reason));
+  }
 }
-export const categories = [
-  "Lead",
-  "Bass",
-  "Pad",
-  "Keys",
-  "Strings",
-  "Brass",
-  "Bell",
-  "Percussion",
-  "FX",
-  "Experimental",
-];
-export const defaults: Tone[] = factory.map((x, i) => ({
-  ...x,
-  id: String(i),
-  favorite: false,
-}));
-export const raw = (tone: Tone) => encode(tone.patch, tone.base);
-export const pack = (tones: Tone[]) =>
-  tones.map((t) => ({
-    id: t.id,
-    name: t.name,
-    category: t.category,
-    favorite: t.favorite,
-    bytes: [...raw(t)],
-  }));
-export function unpack(data: ReturnType<typeof pack>): Tone[] {
-  if (!Array.isArray(data)) throw Error("Invalid library");
-  return data.map(({ id, name, category, favorite, bytes }) => {
-    if (
-      typeof id !== "string" ||
-      typeof name !== "string" ||
-      !categories.includes(category) ||
-      typeof favorite !== "boolean" ||
-      !Array.isArray(bytes) ||
-      bytes.length !== 128 ||
-      bytes.some((n) => !Number.isInteger(n) || n < 0 || n > 255)
-    )
-      throw Error("Invalid patch");
-    const base = new Uint8Array(bytes);
-    return { id, name, category, favorite, base, patch: decode(base) };
-  });
-}
-export function library(save?: Tone[]) {
-  return new Promise<Tone[]>((resolve, reject) => {
-    const request = indexedDB.open("cz101", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("library");
+
+// Read the previous release once. Never create, modify or delete a legacy store.
+async function legacyIndexedDB(): Promise<unknown> {
+  if (typeof indexedDB === "undefined") return;
+  if (
+    indexedDB.databases &&
+    !(await indexedDB.databases()).some((db) => db.name === "cz101")
+  )
+    return;
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("cz101");
+    request.onupgradeneeded = () => {
+      request.transaction?.abort();
+      resolve(undefined);
+    };
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
-      const db = request.result,
-        tx = db.transaction("library", save ? "readwrite" : "readonly"),
-        store = tx.objectStore("library");
-      const op = save ? store.put(pack(save), "tones") : store.get("tones");
-      tx.onabort = () => reject(tx.error);
-      tx.oncomplete = () => {
-        db.close();
-        try {
-          resolve(save ?? (op.result ? unpack(op.result) : defaults));
-        } catch (e) {
-          reject(e);
+      const db = request.result;
+      try {
+        if (!db.objectStoreNames.contains("library")) {
+          resolve(undefined);
+          return;
         }
-      };
+        const get = db
+          .transaction("library", "readonly")
+          .objectStore("library")
+          .get("tones");
+        get.onerror = () => reject(get.error);
+        get.onsuccess = () => resolve(get.result);
+      } catch (e) {
+        reject(e);
+      } finally {
+        db.close();
+      }
     };
   });
+}
+
+async function migrate() {
+  let tones = defaults;
+  const errors: unknown[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (
+      !key ||
+      key === libraryKey ||
+      !previousKey.test(key.replace(/[._:-]/g, ""))
+    )
+      continue;
+    try {
+      const value = JSON.parse(localStorage.getItem(key)!);
+      tones = mergeLibrary(
+        tones,
+        value?.schemaVersion === undefined
+          ? (value?.patches ?? value?.tones ?? value)
+          : value,
+      );
+    } catch (e) {
+      errors.push(e);
+    }
+  }
+  try {
+    const old = await legacyIndexedDB();
+    if (old !== undefined) tones = mergeLibrary(tones, old);
+  } catch (e) {
+    errors.push(e);
+  }
+  if (errors.length) throw new MigrationError(tones, errors[0]);
+  return tones;
+}
+
+// Do not let an outdated tab silently replace another tab's library.
+let snapshot: string | undefined;
+export async function library(save?: Tone[]): Promise<Tone[]> {
+  const text = localStorage.getItem(libraryKey);
+  if (save) {
+    if (text !== null && snapshot !== text) {
+      mergeLibrary(defaults, JSON.parse(text));
+      throw Error("Library changed · back up this session and reload");
+    }
+    const serialized = JSON.stringify(userBank(save));
+    localStorage.setItem(libraryKey, serialized);
+    snapshot = serialized;
+    return save;
+  }
+  if (text !== null) {
+    const tones = mergeLibrary(defaults, JSON.parse(text));
+    snapshot = text;
+    return tones;
+  }
+  const migrated = await migrate();
+  if (localStorage.getItem(libraryKey) !== null) return library();
+  try {
+    return await library(migrated);
+  } catch (error) {
+    throw new MigrationError(migrated, error);
+  }
 }

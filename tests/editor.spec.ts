@@ -83,7 +83,7 @@ for (const [width, height] of [
     }
   });
 }
-test("presets, edits, IndexedDB and SysEx bank", async ({ page }) => {
+test("presets, edits, localStorage and SysEx bank", async ({ page }) => {
   await page.goto("/");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
@@ -95,7 +95,7 @@ test("presets, edits, IndexedDB and SysEx bank", async ({ page }) => {
   await page.getByLabel("DCW Rate 1").fill("55");
   await button("Patch Library").click();
   await page.getByLabel("Patch name").fill("My sound");
-  await button("Save patch").click();
+  await button("Save as copy").click();
   await expect(page.getByRole("status")).toContainText("saved");
   await page.reload();
   await expect(page.getByLabel("Preset", { exact: true })).toContainText(

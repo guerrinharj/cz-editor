@@ -147,13 +147,6 @@ export function makePatch(type = "init") {
   }
   return p;
 }
-export const factory = ["init", "lead", "pad", "bass", "bell"].map((t, i) => ({
-  name: ["Init Tone", "Soft Jazz Lead", "Glass Pad", "PD Bass", "Digital Bell"][
-    i
-  ],
-  patch: makePatch(t),
-  category: ["Keys", "Lead", "Pad", "Bass", "Bell"][i],
-}));
 export function randomPatch() {
   const patch = makePatch("pad");
   patch.mode = 3;

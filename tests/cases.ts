@@ -5,12 +5,18 @@ import assert from "node:assert/strict";
 import fixtures from "./v6.json";
 import { decode, encode, frame, parse } from "../src/lib/cz101/codec";
 import { nativeAnalog, analogParams } from "../src/lib/cz101/analog";
-import { factory, kinds, makePatch } from "../src/lib/cz101/model";
+import { kinds, makePatch } from "../src/lib/cz101/model";
 import { Transport } from "../src/lib/midi/transport";
 import { Scheduler } from "../src/lib/midi/scheduler";
 import { connect } from "../src/lib/midi/connection";
-import { memoryDb } from "./memoryDb";
-import { library, defaults, pack, unpack, raw } from "../src/lib/storage";
+import {
+  mergeLibrary,
+  userBank,
+  defaults,
+  pack,
+  unpack,
+  raw,
+} from "../src/lib/storage";
 import {
   usePatch,
   edit,
@@ -111,7 +117,7 @@ export function suite(test: Test) {
       assert.deepEqual(decode(data), p);
     }
   });
-  factory.forEach(({ name, patch }, i) =>
+  defaults.slice(0, 5).forEach(({ name, patch }, i) =>
     test("v6 · " + name, () => {
       const bytes = encode(patch);
       assert.deepEqual([...frame(bytes)], fixtures[i]);
@@ -177,21 +183,14 @@ export function suite(test: Test) {
     data[0].bytes[0] = 256;
     assert.throws(() => unpack(data));
   });
-  test("save, reopen and delete with transaction double", async () => {
-    const original = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
-    Object.defineProperty(globalThis, "indexedDB", {
-      value: memoryDb(),
-      configurable: true,
-    });
-    try {
-      await library(defaults);
-      assert.deepEqual(pack(await library()), pack(defaults));
-      await library([]);
-      assert.deepEqual(await library(), []);
-    } finally {
-      if (original) Object.defineProperty(globalThis, "indexedDB", original);
-      else Reflect.deleteProperty(globalThis, "indexedDB");
-    }
+  test("library exports retain user data without bundling factory tones", () => {
+    const t = { ...defaults[1], id: "personal" };
+    const data = userBank([...defaults, t]);
+    assert.equal(data.patches.length, 1);
+    assert.deepEqual(
+      pack(mergeLibrary(defaults, data)),
+      pack([...defaults, t]),
+    );
   });
   test("noncanonical bytes survive unrelated stage edits", () => {
     const b = encode(makePatch());

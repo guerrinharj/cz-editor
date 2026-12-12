@@ -1,5 +1,11 @@
 import { create } from "zustand";
-import { defaults, library, raw, type Tone } from "./lib/storage";
+import {
+  defaults,
+  library,
+  raw,
+  MigrationError,
+  type Tone,
+} from "./lib/storage";
 import { Sequencer, useSeq } from "./lib/midi/sequencer";
 import { currentSoundReply, decode, frame } from "./lib/cz101/codec";
 import { kinds, type Patch } from "./lib/cz101/model";
@@ -349,16 +355,27 @@ export function historyMove(redo = false) {
   });
   send(false, vibratoChanged(tone.patch, next.patch));
 }
+let migrationFailure: unknown;
 export async function persist(tones?: Tone[]) {
+  if (tones && migrationFailure) {
+    ui({ tones, notice: "Session only · Export Library before reloading" });
+    return;
+  }
   try {
     const saved = await library(tones);
+    migrationFailure = undefined;
     if (!tones && saved.length && usePatch.getState().tone === defaults[0])
       usePatch.setState({ tone: saved.find((t) => t.id === "0") ?? saved[0] });
     ui({ tones: saved, ready: true, notice: tones ? "Library saved" : "" });
   } catch (e) {
+    if (!tones) migrationFailure = e;
     ui({
-      ...(tones ? { tones } : {}),
-      notice: "Session only · IndexedDB · " + String(e),
+      ...(e instanceof MigrationError
+        ? { tones: e.recovered }
+        : tones
+          ? { tones }
+          : {}),
+      notice: "Session only · Export Library to keep changes · " + String(e),
       ready: true,
     });
   }

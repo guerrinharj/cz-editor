@@ -1,7 +1,12 @@
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { midi, persist, wire } from "./store";
-const interval = Number(localStorage.getItem("interval"));
+let interval = 250;
+try {
+  interval = Number(localStorage.getItem("interval"));
+} catch {
+  /* Storage access is reported by persist. */
+}
 if ([125, 250, 500, 1000].includes(interval)) {
   wire.scheduler.interval = interval;
   midi({ interval });

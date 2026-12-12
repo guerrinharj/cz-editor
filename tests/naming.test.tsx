@@ -5,7 +5,7 @@ import { render, fireEvent, within, waitFor } from "@testing-library/react";
 import { Top, Library } from "../src/components/Library";
 import { bytes, ui, usePatch } from "../src/store";
 import { library } from "../src/lib/storage";
-test("save as copy and rename preserve original and SysEx in IndexedDB", async () => {
+test("save as copy and rename preserve original and SysEx in localStorage", async () => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
@@ -38,7 +38,7 @@ test("save as copy and rename preserve original and SysEx in IndexedDB", async (
   fireEvent.change(enter("  Órgão  ").getByLabelText("Category"), {
     target: { value: "Pad" },
   });
-  click("Save as copy");
+  fireEvent.click(within(screen.getByRole("dialog")).getByText("Save as copy"));
   await screen.findByRole("button", { name: "Rename Órgão" });
   expect((await library()).at(-1)?.category).toBe("Pad");
   click("Rename Órgão");
@@ -59,21 +59,22 @@ test("save as copy and rename preserve original and SysEx in IndexedDB", async (
   expect(usePatch.getState().tone.name).toBe("Órgão II");
   expect(saved.at(-1)?.category).toBe("Brass");
   expect(saved[0].category).toBe("Keys");
-  fireEvent.change(screen.getByLabelText("Category · Init Tone"), {
+  expect(screen.queryByLabelText("Category · Init Tone")).toBeNull();
+  expect(screen.queryByLabelText("Rename Init Tone")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Category · Órgão II"), {
     target: { value: "FX" },
   });
   await waitFor(() =>
     expect(
-      (screen.getByLabelText("Category · Init Tone") as HTMLSelectElement)
-        .value,
+      (screen.getByLabelText("Category · Órgão II") as HTMLSelectElement).value,
     ).toBe("FX"),
   );
-  expect((await library())[0].category).toBe("FX");
-  expect(usePatch.getState().tone.category).toBe("Brass");
+  expect((await library()).at(-1)?.category).toBe("FX");
+  expect(usePatch.getState().tone.category).toBe("FX");
   fireEvent.change(screen.getByLabelText("Filter category"), {
     target: { value: "FX" },
   });
-  expect(screen.queryByLabelText("Category · Órgão II")).toBeNull();
-  expect(screen.getByLabelText("Category · Init Tone")).toBeTruthy();
+  expect(screen.queryByLabelText("Duplicate Init Tone")).toBeNull();
+  expect(screen.getByLabelText("Category · Órgão II")).toBeTruthy();
   expect(bytes()).toEqual(before);
 });
