@@ -1,4 +1,4 @@
-import { KF, type Line, type Patch } from "../cz101/model";
+import { KF, type Line, type Patch, type Vibrato } from "../cz101/model";
 import { curve } from "../cz101/codec";
 import { Oscillator, Stage } from "./phase";
 
@@ -63,6 +63,7 @@ class Voice {
   released = false;
   age = 0;
   lfo = 0;
+  modulation = 0;
   current = 0;
   noise = 0;
   clock = 0;
@@ -94,6 +95,10 @@ export class CZ {
   private detune = 0;
   private octave = 0;
   private rate = 0;
+  private targetRate = 0;
+  private shape = 0;
+  private readonly rateSlew: number;
+  private readonly pitchSlew: number;
   private delay = 0;
   private depth = 0;
   private history = new Float32Array(15);
@@ -102,7 +107,17 @@ export class CZ {
     public hz: number,
     public patch: Patch,
   ) {
+    // Time constants for parameter changes, independent of render block size.
+    this.rateSlew = 1 - Math.exp(-1 / (hz * 0.005));
+    this.pitchSlew = 1 - Math.exp(-1 / (hz * 0.001));
     this.load(patch);
+  }
+  vibrato(p: Vibrato) {
+    this.targetRate = curve(p.rate, "rate") / 512 / this.hz;
+    if (!this.count()) this.rate = this.targetRate;
+    this.shape = p.vwave;
+    this.delay = (curve(p.delay, "delay") / 128) * this.hz;
+    this.depth = p.depth ? curve(p.depth, "depth") / 64 : 0;
   }
   load(p: Patch) {
     // Phase, pitch and envelope changes are continuous. Crossfade only
@@ -121,9 +136,7 @@ export class CZ {
         p.detNote +
         (p.fine ? p.fine + Math.floor((p.fine - 1) / 15) : 0) / 64);
     this.octave = p.oct === 1 ? 12 : p.oct === 2 ? -12 : 0;
-    this.rate = curve(p.rate, "rate") / 512 / this.hz;
-    this.delay = (curve(p.delay, "delay") / 128) * this.hz;
-    this.depth = p.depth ? curve(p.depth, "depth") / 64 : 0;
+    this.vibrato(p);
     while (this.count() > this.limit) {
       const stolen = this.oldest();
       stolen.note = -1;
@@ -162,7 +175,7 @@ export class CZ {
     v.seed = 12345 + v.order;
     v.key = true;
     v.released = false;
-    v.age = v.lfo = v.clock = v.noise = 0;
+    v.age = v.lfo = v.modulation = v.clock = v.noise = 0;
     v.a.reset();
     v.b.reset();
     v.update(this.patch, this.hz);
@@ -202,6 +215,7 @@ export class CZ {
       b = p.lines[p.mode === 3 ? 1 : 0];
     const slide = this.glide ? 12 / (this.glide * hz) : 128;
     for (let i = 0; i < out.length; i++) {
+      this.rate += (this.targetRate - this.rate) * this.rateSlew;
       this.bend += (this.bendTarget - this.bend) * Math.min(1, 1000 / hz);
       let first = 0,
         second = 0;
@@ -211,23 +225,24 @@ export class CZ {
         v.current += Math.min(slide, Math.max(-slide, v.note - v.current));
         const x = v.lfo,
           lfo =
-            p.vwave === 0
+            this.shape === 0
               ? 1 - 4 * Math.abs(x - 0.5)
-              : p.vwave === 1
+              : this.shape === 1
                 ? 2 * x - 1
-                : p.vwave === 2
+                : this.shape === 2
                   ? 1 - 2 * x
                   : x < 0.5
                     ? 1
                     : -1;
         v.lfo = (x + this.rate) % 1;
-        const n =
-          v.current +
-          this.octave +
-          this.bend +
+        const amount =
           lfo *
-            this.depth *
-            Math.max(0, Math.min(1, ((v.age++ - this.delay) * 100) / hz));
+          this.depth *
+          Math.max(0, Math.min(1, ((v.age++ - this.delay) * 100) / hz));
+        // Slew the pitch offset, never the oscillator signal or its phase.
+        v.modulation += (amount - v.modulation) * this.pitchSlew;
+        if (amount === 0 && Math.abs(v.modulation) < 1e-8) v.modulation = 0;
+        const n = v.current + this.octave + this.bend + v.modulation;
         v.a.advance(a, hz, n);
         if (dual) {
           if (p.mod === 2 && (v.clock -= 5000) <= 0) {

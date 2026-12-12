@@ -91,8 +91,13 @@ export const sequencer = new Sequencer({
   off: (n, id) => engine().off(n, id),
 });
 const inputNotes = new Set<number>();
+let inputPedal = false;
 wire.scheduler.playing = () =>
-  wire.notes.size > 0 || inputNotes.size > 0 || useSeq.getState().head >= 0;
+  wire.notes.size > 0 ||
+  inputNotes.size > 0 ||
+  inputPedal ||
+  dragging ||
+  useSeq.getState().head >= 0;
 wire.scheduler.onVibratoPending = (vibPending) => midi({ vibPending });
 const localKeys = new Map<string, number>();
 const latched = new Set<number>();
@@ -111,6 +116,7 @@ function resetKeys() {
 }
 export function panic() {
   resetKeys();
+  inputPedal = false;
   inputNotes.clear();
   sequencer.stop();
   engine().panic();
@@ -208,7 +214,8 @@ function receive(data: Uint8Array) {
     (data[0] & 15) === wire.channel
   ) {
     if (data[0] >= 144 && data[2]) inputNotes.add(data[1]);
-    else inputNotes.delete(data[1]);
+    else if (inputNotes.delete(data[1]) && !useMidi.getState().virtual)
+      wire.scheduler.released();
     if (useMidi.getState().virtual) {
       const id = "in" + data[1];
       if (data[0] >= 144 && data[2]) virtual.on(data[1], id, data[2]);
@@ -222,6 +229,8 @@ function receive(data: Uint8Array) {
     data[0] === 176 + wire.channel &&
     [120, 123].includes(data[1])
   ) {
+    if (inputPedal || inputNotes.size) wire.scheduler.released();
+    inputPedal = false;
     inputNotes.clear();
     midi({ external: [] });
     sequencer.resetKeys();
@@ -232,13 +241,14 @@ function receive(data: Uint8Array) {
     midi({ bend });
     if (useMidi.getState().virtual) virtual.bend(bend);
   }
-  if (
-    data.length === 3 &&
-    data[0] === 176 + wire.channel &&
-    data[1] === 64 &&
-    useMidi.getState().virtual
-  )
-    virtual.sustain(data[2] >= 64);
+  if (data.length === 3 && data[0] === 176 + wire.channel && data[1] === 64) {
+    const down = data[2] >= 64;
+    if (useMidi.getState().virtual) virtual.sustain(down);
+    else {
+      if (inputPedal && !down) wire.scheduler.released();
+      inputPedal = down;
+    }
+  }
   if (!inFlight) return;
   const base = currentSoundReply(data);
   if (!base || retryLatest()) return;
@@ -357,6 +367,7 @@ export function route(output: string, channel: number) {
   const device = useMidi.getState().outputs.find((p) => p.id === output);
   cancelRead();
   sequencer.stop();
+  inputPedal = false;
   inputNotes.clear();
   resetKeys();
   virtual.panic();
@@ -369,6 +380,7 @@ export function listen(id: string) {
     panic();
     if (id) void virtual.initialize();
   }
+  inputPedal = false;
   inputNotes.clear();
   cancelRead();
   sequencer.stop();

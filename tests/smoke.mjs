@@ -100,6 +100,20 @@ function render(blocks) {
   return Math.max(...block.map(Math.abs));
 }
 assert(render(32) > 0.005);
+for (let i = 0; i < 200; i++) {
+  processor.port.onmessage({
+    data: {
+      type: "vibrato",
+      params: {
+        rate: i % 100,
+        depth: 99 - (i % 100),
+        delay: i % 7,
+        vwave: i % 4,
+      },
+    },
+  });
+  assert(render(1) > 0.0001, "silent or invalid block during vibrato");
+}
 key("keyup");
 assert.equal(render(800), 0);
 key("keydown");

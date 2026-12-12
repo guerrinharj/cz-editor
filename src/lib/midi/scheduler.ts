@@ -3,6 +3,11 @@ export class Scheduler {
   interval = 250;
   private vibrato = false;
   private settleUntil = 0;
+  private releaseUntil = 0;
+  released() {
+    // A MIDI Note Off can precede the audible end of the DCA release.
+    this.releaseUntil = this.now() + 500;
+  }
   playing = () => false;
   onVibratoPending: (pending: boolean) => void = () => {};
 
@@ -14,7 +19,7 @@ export class Scheduler {
   constructor(
     private busyUntil: () => number,
     private transmit: (data: Uint8Array) => number,
-    private now = () => performance.now()
+    private now = () => performance.now(),
   ) {}
   queue(data: Uint8Array, force = false, vibrato = false) {
     if (vibrato) {
@@ -37,7 +42,7 @@ export class Scheduler {
       Math.max(
         this.last + gap,
         this.busyUntil(),
-        guarded ? this.settleUntil : 0
+        guarded ? Math.max(this.settleUntil, this.releaseUntil) : 0,
       ) - this.now();
     if (guarded && this.playing()) {
       this.timer = setTimeout(() => this.schedule(), 50);

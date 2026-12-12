@@ -39,9 +39,9 @@ export function Settings() {
       )}
       <h2>MIDI / SysEx</h2>
       <p>
-        Hardware only · VIB PENDING · Vibrato edits wait for note release and
-        sequencer stop. Connect MIDI IN to detect keys played on the CZ. Send
-        manually to override.
+        Hardware only · VIB PENDING · Vibrato sends wait for gesture end,
+        sequencer stop and 500 ms after note or pedal release. Connect MIDI IN
+        to detect keys played on the CZ. Send manually to override.
       </p>
       <div className="tools">
         <HardwareButton onClick={enable}>Connect MIDI</HardwareButton>

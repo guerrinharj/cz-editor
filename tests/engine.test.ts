@@ -103,6 +103,11 @@ test("3D pointers, held edits, controller, sequencer and mutually exclusive outp
   virtual.hold = true;
   keyboardOn(60, "a");
   keyboardOff(60, "a");
+  edit((p) => (p.depth = 22));
+  expect(events.at(-1)).toMatchObject({
+    type: "vibrato",
+    params: { depth: 22 },
+  });
   edit((p) => (p.lines[0].DCW.l[1] = 31));
   expect(events.at(-1)?.type).toBe("patch");
   expect(virtual.notes.has(60)).toBe(true);

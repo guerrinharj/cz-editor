@@ -58,7 +58,7 @@ Durante a reprodução virtual, **Virtual · Out** mostra a saída mono do motor
 
 Selecione Vibrato e arraste no gráfico para mudar Rate na horizontal e Depth na vertical. Em DCW 1 ou DCW 2, os eixos controlam Cutoff e Amount. Envelopes DCW complexos ficam protegidos e exigem edição em Native ou conversão explícita. Em Mod, selecione o terço esquerdo, central ou direito para Off, Ring ou Noise. Ring requer duas linhas ativas.
 
-Durante edições de vibrato, VIB PENDING sinaliza que o patch inteiro mais recente está aguardando envio. O editor aguarda 180 ms após a última mudança de vibrato, respeita um intervalo mínimo de 500 ms desde o último envio automático e espera a liberação das notas detectadas e a parada do sequenciador. Se Hold estiver ligado, solte as notas retidas. Selecione MIDI IN para incluir o teclado do CZ. Send manual ignora a espera por silêncio. Essa estratégia reduz interrupções, mas ainda requer validação no instrumento.
+Durante edições de vibrato, VIB PENDING sinaliza que o patch inteiro mais recente está aguardando envio. Em Hardware, o editor aguarda o fim do gesto, 180 ms desde a última mudança, a parada do sequenciador e pelo menos 500 ms desde o último envio e desde a última liberação detectada de nota ou pedal CC64. Caudas mais longas ainda podem ser cortadas. Em Virtual, as mudanças de vibrato seguem separadas dos envelopes. O processador suaviza a taxa e a variação de afinação sem reiniciar a fase. Se Hold estiver ligado, solte as notas retidas. Selecione MIDI IN para incluir o teclado do CZ. Send manual ignora a espera por silêncio. Essa estratégia reduz interrupções, mas ainda requer validação no instrumento.
 
 ## Edição
 

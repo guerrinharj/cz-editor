@@ -182,3 +182,42 @@ test("rendering the original editor SysEx tones preserves all bytes", () => {
     expect([...frame(encode(p, raw))]).toEqual(f);
   }
 });
+
+test("vibrato edits slew pitch across blocks without resetting voices or envelopes", () => {
+  for (const sampleRate of [44100, 48000]) {
+    const p = sine(),
+      s = new CZ(sampleRate, p);
+    s.on(69);
+    play(s, sampleRate);
+    const voice = s.voices[0],
+      phase = voice.lfo,
+      stage = voice.a.amp.index;
+    s.vibrato({ rate: 99, vwave: 3, delay: 0, depth: 99 });
+    play(s, 1);
+    expect(Math.abs(voice.modulation)).toBeLessThan(0.3);
+    expect(voice.lfo - phase).toBeLessThan(0.0001);
+    let previous = voice.modulation;
+    for (let i = 0; i < 200; i++) {
+      s.vibrato({
+        rate: i % 100,
+        depth: 99 - (i % 100),
+        delay: i % 5 === 0 ? 99 : 0,
+        vwave: i % 4,
+      });
+      for (let j = 0; j < 128; j++) {
+        const y = play(s, 1);
+        if (
+          !Number.isFinite(y[0]) ||
+          Math.abs(voice.modulation - previous) > 0.55
+        )
+          throw Error("pitch discontinuity");
+        previous = voice.modulation;
+      }
+    }
+    expect(voice.age).toBe(sampleRate + 25601);
+    expect(voice.a.amp.index).toBe(stage);
+    s.vibrato({ rate: 0, depth: 0, delay: 0, vwave: 0 });
+    play(s, 2048);
+    expect(voice.modulation).toBe(0);
+  }
+});

@@ -52,6 +52,7 @@ export class Transport extends Notes {
     return Number.isFinite(this.send([144 + this.channel, n, v]));
   }
   protected end(n: number) {
+    this.scheduler.released();
     this.send([128 + this.channel, n, 0]);
   }
   sustain(down: boolean) {

@@ -19,6 +19,9 @@ class Processor extends AudioWorkletProcessor {
         else this.synth = new CZ(sampleRate, m.patch);
       } else if (s)
         switch (m.type) {
+          case "vibrato":
+            s.vibrato(m.params);
+            break;
           case "on":
             s.on(m.value);
             break;

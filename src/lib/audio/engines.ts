@@ -1,11 +1,12 @@
 import moduleURL from "./processor.ts?worker&url";
-import type { Patch } from "../cz101/model";
+import type { Patch, Vibrato } from "../cz101/model";
 import { encode, frame } from "../cz101/codec";
 import { Transport } from "../midi/transport";
 import { Notes } from "./notes";
 
 export type Command =
   | { type: "patch"; patch: Patch }
+  | { type: "vibrato"; params: Vibrato }
   | {
       type: "on" | "off" | "bend" | "sustain" | "glide" | "panic";
       value: number;
@@ -131,7 +132,24 @@ export class VirtualCZEngine extends Notes implements SynthEngine {
     for (const n of this.notes.keys()) this.post({ type: "on", value: n });
   }
   loadPatch(patch: Patch) {
+    const old = this.patch;
     this.patch = patch;
+    // Zustand retains line objects for global edits. Keep all six envelopes
+    // out of the worklet message stream during a vibrato drag.
+    if (
+      patch.lines.every((l, i) => l === old.lines[i]) &&
+      patch.mode === old.mode &&
+      patch.mod === old.mod &&
+      patch.oct === old.oct &&
+      patch.sign === old.sign &&
+      patch.detOct === old.detOct &&
+      patch.detNote === old.detNote &&
+      patch.fine === old.fine
+    ) {
+      const { vwave, depth, delay, rate } = patch;
+      this.post({ type: "vibrato", params: { vwave, depth, delay, rate } });
+      return;
+    }
     this.trim(this.voiceLimit());
     this.post({ type: "patch", patch });
   }
