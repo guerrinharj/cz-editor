@@ -239,7 +239,15 @@ export function begin() {
 export function finish() {
   dragging = false;
 }
-export function change(tone: Tone) {
+// Explicit preset recall is distinct from a parameter gesture. A selected
+// memory may already be active locally while the device has another sound.
+export function recall(tone: Tone) {
+  cancelRead();
+  change(tone, true);
+  if (useMidi.getState().virtual) virtual.restartHeld();
+  else if (useMidi.getState().live) send(true);
+}
+export function change(tone: Tone, recalling = false) {
   const s = usePatch.getState();
   if (s.tone === tone) return;
   usePatch.setState({
@@ -248,7 +256,7 @@ export function change(tone: Tone) {
     future: [],
   });
   recorded = true;
-  if (s.tone.patch !== tone.patch || s.tone.base !== tone.base)
+  if (!recalling && (s.tone.patch !== tone.patch || s.tone.base !== tone.base))
     send(false, vibratoChanged(s.tone.patch, tone.patch));
 }
 export function edit(fn: (patch: Patch) => void) {

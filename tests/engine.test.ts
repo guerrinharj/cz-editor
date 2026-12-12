@@ -3,6 +3,7 @@ import { expect, test, vi, afterEach } from "vitest";
 import { movePointer } from "../src/components/instrument/playing";
 import {
   virtual,
+  recall,
   source,
   midi,
   route,
@@ -16,6 +17,7 @@ import {
   sequencer,
   useMidi,
 } from "../src/store";
+import { defaults } from "../src/lib/storage";
 import type { Command } from "../src/lib/audio/engines";
 import { useSeq, write } from "../src/lib/midi/sequencer";
 const events: Command[] = [];
@@ -104,6 +106,11 @@ test("3D pointers, held edits, controller, sequencer and mutually exclusive outp
   edit((p) => (p.lines[0].DCW.l[1] = 31));
   expect(events.at(-1)?.type).toBe("patch");
   expect(virtual.notes.has(60)).toBe(true);
+  recall(defaults[1]);
+  expect(events.slice(-2)).toEqual([
+    { type: "patch", patch: defaults[1].patch },
+    { type: "on", value: 60 },
+  ]);
   virtual.hold = false;
   const before = bytes();
   expect(sent).toEqual([]);

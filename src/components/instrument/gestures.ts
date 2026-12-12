@@ -1,7 +1,7 @@
 import type { OrthographicCamera } from "three";
 import {
   begin,
-  change,
+  recall,
   edit,
   finish,
   pitch,
@@ -44,7 +44,7 @@ export function controls(
         ? Number(name.slice(-2)) - 9
         : Number(name.slice(-1)) - 1;
       const tone = useUI.getState().tones[slot];
-      if (tone) change(tone);
+      if (tone) recall(tone);
       else
         ui({
           notice:

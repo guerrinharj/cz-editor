@@ -142,6 +142,10 @@ test("Web MIDI live send, drag and polyphonic keyboard", async ({ page }) => {
   await button("Hardware").click();
   await button("Connect MIDI").click();
   await page.getByLabel("Output").selectOption("out");
+  await expect(
+    page.getByRole("complementary", { name: "MIDI setup" }),
+  ).toContainText("Memory Protect");
+  await button("Dismiss").click();
   await button("Modulation").click();
   await button("Synthesis").click();
   const knob = page.getByRole("slider", { name: "Attack" }).first();

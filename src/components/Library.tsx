@@ -1,4 +1,5 @@
 import { HardwareButton, HardwareLCD, PanelDiagrams } from "./Hardware";
+import { MidiNotice } from "./MidiNotice";
 import { Matrix } from "./Matrix";
 import { useState, useRef, useLayoutEffect } from "react";
 import { categories, defaults, pack, unpack, type Tone } from "../lib/storage";
@@ -11,6 +12,7 @@ import {
   source,
   ui,
   change,
+  recall,
   bytes,
   historyMove,
   persist,
@@ -50,7 +52,7 @@ async function load(file: File) {
           patch: decode(base),
         }));
     if (!entries.length) throw Error("No valid CZ patches");
-    change(entries[0]);
+    recall(entries[0]);
     await persist([...useUI.getState().tones, ...entries]);
     if (entries.length > 1) ui({ tab: "Patch Library" });
   } catch (e) {
@@ -146,6 +148,15 @@ function PatchNameButton({
     </>
   );
 }
+function matchesMemory(saved: Tone, current: Tone) {
+  return (
+    saved.id === current.id &&
+    saved.name === current.name &&
+    saved.category === current.category &&
+    saved.patch === current.patch &&
+    saved.base === current.base
+  );
+}
 export function Top() {
   const { tone, past, future } = usePatch(),
     { tones, ready } = useUI(),
@@ -153,8 +164,15 @@ export function Top() {
     output = useMidi((s) => s.output),
     file = useRef<HTMLInputElement>(null);
   const at = tones.findIndex((x) => x.id === tone.id);
+  const edited = at >= 0 && !matchesMemory(tones[at], tone);
   function step(n: number) {
-    change(tones[(Math.max(0, at) + n + tones.length) % tones.length]);
+    const index =
+      at < 0
+        ? n > 0
+          ? 0
+          : tones.length - 1
+        : (at + n + tones.length) % tones.length;
+    recall(tones[index]);
   }
   return (
     <header>
@@ -186,7 +204,7 @@ export function Top() {
         <HardwareLCD className="patchDisplay">
           <Matrix
             text={
-              at < 0
+              at < 0 || edited
                 ? "EDIT"
                 : "MEMORY " +
                   String(at + 1).padStart(2, "0") +
@@ -197,15 +215,21 @@ export function Top() {
           <select
             title={tone.name}
             aria-label="Preset"
-            value={tone.id}
-            onChange={(e) =>
-              change(tones.find((x) => x.id === e.target.value)!)
-            }
+            value={edited ? "" : tone.id}
+            onChange={(e) => {
+              const selected = tones.find((x) => x.id === e.target.value);
+              if (selected) recall(selected);
+            }}
           >
+            {edited && (
+              <option value="" disabled>
+                {tone.name} · Edit
+              </option>
+            )}
             {at < 0 && <option value={tone.id}>{tone.name}</option>}
             {tones.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.id === tone.id ? tone.name : t.name}
+                {t.name}
                 {t.favorite ? " ★" : ""}
               </option>
             ))}
@@ -255,6 +279,7 @@ export function Top() {
       >
         {output ? "MIDI OUT" : "MIDI offline"}
       </HardwareButton>
+      <MidiNotice />
     </header>
   );
 }
@@ -363,8 +388,11 @@ export function Library() {
               {x.favorite ? "★" : "☆"}
             </HardwareButton>
             <HardwareButton
-              aria-pressed={x.id === t.id}
-              onClick={() => change(x)}
+              aria-pressed={matchesMemory(x, t)}
+              onClick={() => {
+                recall(x);
+                ui({ tab: "Synthesis" });
+              }}
             >
               {x.name}
             </HardwareButton>

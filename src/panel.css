@@ -1306,3 +1306,31 @@ pre {
   padding: 7px;
   font: 16px var(--digits);
 }
+
+header {
+  position: relative;
+}
+.midiNotice {
+  position: absolute;
+  top: 100%;
+  right: var(--gutter);
+  z-index: 3;
+  width: min(360px, 94vw);
+  padding: 10px 12px 13px;
+  background: var(--strip);
+  border: 1px solid var(--divider);
+  color: var(--mark);
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.midiNotice strong,
+.midiNotice b {
+  color: var(--gold);
+}
+.midiNotice p {
+  margin: 6px 0;
+}
+.midiNotice .tools {
+  margin-top: 10px;
+}

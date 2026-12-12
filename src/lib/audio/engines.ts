@@ -127,6 +127,9 @@ export class VirtualCZEngine extends Notes implements SynthEngine {
   protected end(n: number) {
     this.post({ type: "off", value: n });
   }
+  restartHeld() {
+    for (const n of this.notes.keys()) this.post({ type: "on", value: n });
+  }
   loadPatch(patch: Patch) {
     this.patch = patch;
     this.trim(this.voiceLimit());
