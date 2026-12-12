@@ -1,73 +1,148 @@
-# CZ-101 Editor
+# CZ EDITOR
 
-Editor local de timbres do Casio CZ-101 para Chrome e Edge. O modo Virtual produz áudio localmente. O modo Hardware controla o instrumento físico. Ambos usam os mesmos seis envelopes, presets, arquivos SysEx e histórico.
+Editor de patches e sintetizador virtual para o **Casio CZ-101**. Toque e edite timbres no navegador ou controle o instrumento físico por Web MIDI e SysEx. Os dois modos compartilham o mesmo patch, os seis envelopes nativos, o histórico de edição e a biblioteca local.
 
-React, TypeScript estrito, Zustand, Vite, CSS Modules, SVG, Web Audio com AudioWorklet, Web MIDI e IndexedDB. A aplicação não usa servidor de dados, contas ou fontes externas.
+A aplicação roda no cliente, sem conta, servidor de áudio ou serviços pagos. Use Chrome ou Edge em HTTPS ou em `localhost`.
 
-## Desenvolvimento
+[Primeiros passos](#primeiros-passos) · [Biblioteca](#biblioteca-de-patches) · [MIDI e Hardware](#midi-e-hardware) · [Síntese](#síntese-e-envelopes) · [Sequenciador](#sequenciador) · [Desenvolvimento](#desenvolvimento) · [Testes](#testes-e-validação)
 
-Use Node.js 22.13+ da linha 22 ou Node 24 e npm. Na raiz do projeto, execute
+## Primeiros passos
 
-```sh
-npm install
-npm run dev
-```
+1. Abra o editor com **Virtual** selecionado. Toque uma tecla do CZ 3D ou pressione **A** para iniciar o áudio. Se você usa apenas uma controladora MIDI, clique em **Virtual** para liberar o áudio do navegador.
+2. Escolha um preset no LCD ou use as setas ao lado dele. A biblioteca inicial contém **Init Tone**, **Soft Jazz Lead**, **Glass Pad**, **PD Bass** e **Digital Bell**.
+3. Ative **Hold**, toque uma nota e mova **Cutoff** no envelope **Filter**. Observe a forma de onda no visor inferior. Toque a mesma nota novamente para soltá-la.
+4. Clique em **Save**, dê um nome ao timbre e escolha **Save as copy** para manter o preset original.
 
-Abra o endereço localhost mostrado pelo Vite. Para gerar e conferir a versão de produção, execute
+Para executar a partir do código-fonte, consulte [Desenvolvimento](#desenvolvimento).
 
-```sh
-npm run build
-npx vite preview
-```
+### Sound Source
 
-O build verifica os tipos, gera os arquivos estáticos em `dist/` e cria um service worker com os arquivos dessa versão. Depois da primeira instalação completa do service worker em HTTPS ou localhost, a página pode ser reaberta offline na mesma origem. O modo de desenvolvimento não registra esse worker.
+| Modo | Onde ouvir | Como o patch é aplicado |
+| --- | --- | --- |
+| **Virtual** | Saída de áudio do navegador | O AudioWorklet recebe as edições em tempo real. A saída MIDI fica desvinculada, mesmo que uma porta esteja selecionada. |
+| **Hardware** | Fones ou saída de áudio do CZ-101 | O áudio local é encerrado. O editor envia notas por MIDI e o patch por SysEx ao buffer temporário do instrumento. |
 
-Para publicar na Vercel, importe a raiz do projeto como Vite. O arquivo `vercel.json` define o build e a saída `dist`. Use a URL HTTPS da implantação. Cada domínio e perfil de navegador mantém uma biblioteca própria. Exporte um backup antes de mudar de origem ou apagar os dados do navegador.
+A troca é manual. Conectar um cabo não muda o motor. Ao trocar, o editor mantém o patch, interrompe a sequência, libera as notas e centraliza o pitch bend. Durante a primeira inicialização do áudio, apenas as notas ainda pressionadas ou retidas serão tocadas quando o processador estiver pronto.
 
-## Sound source
+> **Antes de ler um timbre do CZ**, selecione **Hardware** antes de configurar a saída MIDI. Se a saída já estiver selecionada e **Live Send** estiver ligado, mudar para Hardware envia o patch aberto ao buffer temporário do Casio. Isso pode substituir o som que você pretendia ler.
 
-**Virtual** inicia selecionado. Toque o CZ 3D ou pressione A para abrir o áudio. Para usar só uma controladora, escolha a entrada em Settings e pressione Virtual se o navegador aguardar um gesto. Use HTTPS ou localhost. O primeiro carregamento é assíncrono e só as notas ainda pressionadas ou retidas são tocadas quando o processador fica pronto. Portamento em Settings controla o tempo por oitava somente no motor virtual. O valor zero desliga o efeito. O pedal CC64 atua no canal selecionado.
+## Biblioteca de patches
 
-**Hardware** fecha o áudio local. Se já houver saída selecionada e Live Send estiver ligado, a troca envia o timbre atual ao buffer temporário. Para ler o som do CZ sem substituí-lo, escolha Hardware antes de configurar a saída ou desligue Live Send no modo Hardware antes de voltar ao Virtual. Se selecionar a saída depois de entrar em Hardware, use Send para carregar o timbre. O editor mantém o patch, interrompe a sequência, solta as notas e centraliza o bend nas trocas. Conectar ou desconectar um cabo não muda o motor.
+Os patches salvos ficam no IndexedDB deste navegador. A aba **Patch Library** permite pesquisar pelo nome, filtrar por categoria ou favoritos e criar timbres com **New**, **Random** ou **Duplicate**.
 
-Veja [DSP, referências e validação offline](AUDIO.md) para comparar os cinco timbres em WAV, FFT e SVG.
+| Ação | Resultado |
+| --- | --- |
+| **Save → Save patch** | Salva o nome e as edições na entrada atual. Pode atualizar inclusive um dos cinco presets iniciais. |
+| **Save → Save as copy** | Cria uma entrada independente e a seleciona. |
+| **Rename** | Altera o nome da entrada escolhida sem mudar os parâmetros ou os bytes SysEx. |
+| **Clique no nome** | Carrega a versão salva, atualiza o LCD e volta para **Synthesis**. |
+| **Undo / Redo** | Percorre o histórico da sessão. Um arraste conta como uma edição. Excluir uma entrada da biblioteca não pode ser desfeito pelo histórico. |
+| **Backup** | Baixa a biblioteca salva em JSON, com nomes, categorias, favoritos e dados dos patches. |
+| **Import** | Acrescenta cópias de um backup JSON ou importa um ou vários patches SysEx. Seleciona o primeiro e abre a biblioteca se houver vários. |
+| **Export .syx** | Baixa o timbre aberto com o nome do patch no arquivo. O nome, a categoria e o favorito não fazem parte dos 128 bytes do CZ. |
 
-## Conexão e teste
+Quando o LCD mostra **EDIT**, selecione novamente a memória no menu para recuperar a versão salva. No modo Virtual, selecionar explicitamente um preset reataca as notas ainda retidas pelo editor. Em Hardware, a seleção reenvia o patch se **Live Send** estiver ligado, inclusive quando a mesma memória já estava selecionada.
 
-1. Ligue MIDI OUT da interface ao MIDI IN do Casio. Para monitorar mensagens de retorno, ligue MIDI OUT do Casio ao MIDI IN da interface. Use uma interface com suporte a SysEx e monitore a saída de áudio do instrumento.
-2. Selecione **Hardware**. Em **Settings**, clique em **Connect MIDI** e permita SysEx. Selecione explicitamente a saída, a entrada opcional e o canal do CZ entre 1 e 16. A seleção explícita evita o envio acidental a outra porta.
-3. Use **Test C** para verificar notas. Escolha **Init Tone**, clique em **Send** e confira a resposta do instrumento. A indicação MIDI OUT identifica a porta selecionada. TX conta envios agendados e não confirma a recepção.
-4. Toque pelo mouse, toque multitoque ou pelas teclas `A W S E D F T G Y H U J K`. Use + e − para transpor. Hold mantém a nota até o segundo toque ou até desativá-lo. Panic solta as notas registradas, envia CC 123 e centraliza o bend. Se o cabo for retirado antes do Note Off, a mensagem pode não chegar.
-5. Live Send começa ligado. Mova um knob continuamente e acompanhe o monitor. O intervalo inicial é 250 ms. Há opções de 125, 250, 500 e 1000 ms. A preferência fica no localStorage. Se houver falhas de recepção, aumente o intervalo.
+**Faça um backup antes de limpar os dados do navegador, trocar de perfil ou mudar de domínio.** Cada origem mantém sua própria biblioteca. Se o IndexedDB falhar, o editor avisa que os dados estão disponíveis apenas na sessão. Salvar na biblioteca não grava uma memória permanente do sintetizador.
 
-Se o CZ ignorar a troca de patch, confira a chave PROTECT no painel traseiro. Use OFF durante a edição se necessário e retorne a ON ao terminar. O editor não detecta a posição da chave.
+## MIDI e Hardware
 
-A fila mantém só a versão pendente mais recente, elimina repetições automáticas e reserva 0,32 ms por byte na transmissão DIN, mais 20 ms após o SysEx. A latência real depende da interface. Uma nota já soando pode ignorar a troca. Retrigger começa desligado e reataca apenas as notas do teclado virtual, com possíveis cortes audíveis.
+### Conectar o CZ-101
 
-## Instrumento 3D
+1. Ligue **MIDI OUT da interface → MIDI IN do CZ** para enviar notas e patches.
+2. Ligue **MIDI OUT do CZ → MIDI IN da interface** para ler timbres, acompanhar as teclas físicas e gravar passos. A leitura SysEx exige os dois sentidos.
+3. Selecione **Hardware**. Abra **Settings → Connect MIDI**, permita SysEx e escolha explicitamente **Input**, **Output** e **CH**. Para leitura, use **CH 1**. Para tocar e enviar, use o canal do instrumento entre 1 e 16.
+4. Confira o nome da saída no aviso. Em Virtual, **Switch to Hardware** permite mudar de modo. **Dismiss** fecha o aviso. A indicação MIDI OUT confirma a seleção da porta. O monitor RX/TX mostra mensagens recebidas e envios agendados, sem confirmar que o CZ aplicou o patch.
+5. Use **Test C** e escute a saída do Casio. Para transmitir o patch aberto depois de selecionar a porta em Hardware, pressione **Send**.
 
-O modelo original em `public/models/casio_cz101.glb` usa Three.js, React Three Fiber e Drei. A câmera ortográfica é fixa. As 49 malhas vão de key_midi_036 a key_midi_084 e giram em torno dos pivôs traseiros do arquivo. A escala inicial da tecla física é 36–84 e a tecla A do computador começa em 48. Arraste entre teclas para glissando ou use vários dedos. O teclado permanece acima das abas. Quando WebGL 2 está indisponível ou o carregamento falha, a versão plana usa os mesmos 49 números e a mesma rota MIDI.
+**Memory Protect** é uma chave física no painel traseiro. O aplicativo não lê nem altera sua posição. Para a configuração de leitura descrita abaixo, use **OFF** e retorne a **ON** ao terminar. O único destino de escrita do editor é o buffer temporário `0x60`.
 
-Arraste a roda de pitch para cima ou para baixo. Ao soltar, ela volta ao centro. Os oito botões numerados chamam as oito primeiras entradas da biblioteca local. O LCD indica o patch atual. O fader ajusta proporcionalmente os níveis DCA das duas linhas e altera o patch. Undo reverte o gesto. A [tabela MIDI do CZ-101](https://synth-diy.org/yg-archives2/raw/CZsynth/files/16_CZ-Docs/10_CZ101-MIDI_Implementation.html) não indica suporte a CC7. O volume analógico do aparelho continua sob controle físico.
+### Ler o timbre escolhido no painel físico
 
-Notas recebidas na entrada e canal selecionados animam as teclas sem retransmissão. O editor limita as vozes enviadas a oito em linha simples e quatro em linha dupla. A nota mais antiga é liberada ao exceder esse limite. Panic envia Note Off para cada nota do editor, inclusive quando o hardware ignora CC 123.
+Salve antes as edições locais que deseja conservar. Configure o CZ com **MIDI BASIC**, **CH 01**, **PROG CHANGE ENA**, **SOLO OFF** e **PROTECT OFF**.
 
-## Onda geral e proteção do vibrato
+- **Auto Read** começa ligado. Em Hardware, com as duas portas selecionadas, escolha um timbre no CZ. O [Program Change do instrumento](https://synth-diy.org/yg-archives2/raw/CZsynth/files/16_CZ-Docs/10_CZ101-MIDI_Implementation.html) dispara a solicitação do som atual. O editor agrupa trocas durante 120 ms, mantém uma solicitação por vez e descarta a resposta anterior quando há uma seleção mais recente.
+- **Read current patch** solicita o timbre manualmente e interrompe o sequenciador. Use essa opção quando o botão físico não gerar Program Change. Desligue **Auto Read** em Settings se preferir ler apenas sob comando.
+- Uma resposta válida atualiza o editor sem retransmitir o timbre. O nome automático **CZ Program** usa o número MIDI acrescido de um. A leitura manual usa **CZ Current Sound**. Clique em **Save** para nomear e guardar o resultado.
+- **Cancel read** ou quatro segundos sem resposta preservam o patch aberto. Confira os cabos, o canal e o monitor RX antes de tentar novamente.
 
-Durante a reprodução virtual, **Virtual · Out** mostra a saída mono do motor, inclusive acordes, com escala visual ajustável automaticamente. Em repouso e no modo Hardware, o display no painel inferior desenha uma nota de referência do ataque ao final, incluindo as linhas selecionadas, seus envelopes, detune, vibrato, Ring e Noise. É uma estimativa visual com tempo relativo e distorção aproximada. A entrada MIDI não contém amostras de áudio. O gráfico não representa uma medição do CZ nem a soma de todas as notas de um acorde.
+Os oito botões de memória do **modelo 3D** selecionam as oito primeiras entradas da biblioteca local. A leitura automática depende da mensagem recebida do **painel físico**.
 
-Selecione Vibrato e arraste no gráfico para mudar Rate na horizontal e Depth na vertical. Em DCW 1 ou DCW 2, os eixos controlam Cutoff e Amount. Envelopes DCW complexos ficam protegidos e exigem edição em Native ou conversão explícita. Em Mod, selecione o terço esquerdo, central ou direito para Off, Ring ou Noise. Ring requer duas linhas ativas.
+### Live Send e vibrato
 
-Durante edições de vibrato, VIB PENDING sinaliza que o patch inteiro mais recente está aguardando envio. Em Hardware, o editor aguarda o fim do gesto, 180 ms desde a última mudança, a parada do sequenciador e pelo menos 500 ms desde o último envio e desde a última liberação detectada de nota ou pedal CC64. Caudas mais longas ainda podem ser cortadas. Em Virtual, as mudanças de vibrato seguem separadas dos envelopes. O processador suaviza a taxa e a variação de afinação sem reiniciar a fase. Se Hold estiver ligado, solte as notas retidas. Selecione MIDI IN para incluir o teclado do CZ. Send manual ignora a espera por silêncio. Essa estratégia reduz interrupções, mas ainda requer validação no instrumento.
+**Live Send** começa ligado. Durante uma edição contínua, a fila transmite periodicamente a versão mais recente, elimina duplicatas automáticas e mantém somente um patch pendente. Escolha **125, 250, 500 ou 1.000 ms** em Settings. O padrão é 250 ms e a preferência fica no localStorage. O agendamento considera 0,32 ms por byte MIDI DIN e mais 20 ms após o SysEx.
 
-## Edição
+Uma voz do CZ já em execução pode ignorar a troca de timbre. **Retrigger** começa desligado. Ao ativá-lo, o editor solta e reataca as notas que controla após o envio, o que pode causar interrupções audíveis.
 
-- **Synthesis** combina as ondas A e B, Key Follow, seleção das linhas, oitava, detune e envelopes. KF significa Key Follow. Σ A + B mostra a soma matemática ponto a ponto das formas esquemáticas em fase, com escala reduzida à metade quando B está ativa. É uma comparação visual. CZ A → B mostra os ciclos sucessivos do instrumento. Com B desligada, repete A. O desenho é esquemático e não simula a evolução do DCW. O [manual do CZ-101](https://notebook.zoeblade.com/Downloads/Documentation/Casio/CZ-101_owners_manual.pdf) ilustra a sequência e exclui pares de ondas ressonantes. A linha fora da seleção continua editável.
-- **Envelopes** amplia os gráficos. Arraste pontos verticalmente para nível e horizontalmente para tempo relativo ou Rate. Nos knobs use arraste, roda, setas, Shift para precisão, duplo clique para recuperar o padrão ou o campo numérico.
-- **Analog** deriva ADSR do patch nativo. Tempo relativo é 99 menos Rate. O DCA usa Level como pico. No DCO, Amount limita Sustain em unidades nativas. Cutoff representa o nível de DCW. Com base positiva, o DCW usa base, pico, sustentação, retorno à base e final zero. Não há calibração em Hz, segundos ou semitons.
-- **Native** expõe oito pares Rate/Level, Sustain opcional e End por envelope. End força nível zero. Alternar a visualização preserva o patch. Um envelope complexo exige **Convert to ADSR** para simplificação. Use Undo para desfazer. Arrastes contam como uma edição.
-- **Modulation** reúne vibrato, detune, Ring e Noise. Em telas pequenas use esta aba para os controles ocultos no painel inferior.
-- **Patch Library** permite criar, gerar aleatoriamente, duplicar, renomear, categorizar, buscar, marcar favoritos e excluir. Save atualiza a entrada atual, inclusive presets iniciais. Duplique primeiro para manter o original. Undo recupera edições da sessão, não desfaz exclusões da biblioteca. Backup exporta os patches salvos em JSON. Import acrescenta cópias do backup ou registros SysEx válidos e seleciona o primeiro. Se o IndexedDB falhar, um aviso indica armazenamento apenas na sessão.
+**VIB PENDING** indica que o patch inteiro está aguardando envio. Para reduzir cortes ao editar o vibrato, o editor espera o fim do gesto, 180 ms desde a última alteração, a parada do sequenciador e a liberação das notas e do pedal CC64 detectados. Também respeita pelo menos 500 ms desde o último envio e desde a última liberação. Alterações posteriores entram no mesmo patch pendente.
+
+Se o aviso persistir, solte as notas retidas por **Hold** e o pedal. Selecione MIDI IN para o editor acompanhar o teclado físico. **Send** manual ignora a espera por silêncio. Caudas de release longas ainda podem sofrer cortes.
+
+## Teclado e controles
+
+O [modelo 3D](public/models/casio_cz101.glb) permanece acima das abas. Suas 49 teclas independentes, de `key_midi_036` a `key_midi_084`, giram nos pivôs traseiros. A câmera ortográfica é fixa. Sem WebGL 2 ou em caso de falha no carregamento, o teclado 2D mantém as mesmas notas e o mesmo motor.
+
+| Controle | Uso |
+| --- | --- |
+| Mouse e toque | Pressione uma tecla, arraste para glissando ou toque acordes com vários dedos. |
+| Computador | `A W S E D F T G Y H U J K` toca uma oitava cromática. A começa na nota MIDI 48. Campos de texto e seletores não disparam notas. |
+| **− / +** | Transpõe o teclado por oitavas. A faixa inicial do modelo é MIDI 36–84. |
+| **Hold** e pedal | Hold mantém notas até o segundo toque ou a desativação. No Virtual, CC64 adia a liberação das notas. |
+| Roda de pitch | Arraste verticalmente. Ao soltar, a roda volta ao centro. O alcance virtual é de dois semitons em cada direção. |
+| Fader do modelo | Ajusta proporcionalmente os níveis DCA das duas linhas e altera o patch. Undo reverte o gesto. O volume analógico do CZ continua sob controle físico. |
+| **Panic** | Interrompe a sequência e libera as notas. Em Hardware envia Note Off das notas registradas, CC123 e bend centralizado. |
+
+A entrada MIDI anima as teclas sem eco para a saída. Em Virtual, a controladora também toca o motor local. A perda de foco e as trocas de rota liberam notas do editor. Se o cabo for desconectado antes do Note Off, a mensagem pode não chegar ao instrumento.
+
+## Síntese e envelopes
+
+O motor virtual usa **Phase Distortion** em TypeScript, com Web Audio e AudioWorklet. O processamento é mono e independente da renderização 3D. O modelo usa **oito vozes** em linha simples e **quatro** em linha dupla. Quando faltam vozes, prioriza reutilizar notas soltas antes de tomar a nota pressionada mais antiga.
+
+### Synthesis e Modulation
+
+- **Line Select** oferece 1, 2, 1 + 1′ e 1 + 2′. A segunda voz pode duplicar a primeira linha ou usar a segunda, com detune. A linha fora da seleção continua editável. **Copy line** copia a configuração entre linhas.
+- Cada linha oferece Sawtooth, Square, Pulse, Double sine, Saw pulse e três formas ressonantes. **CZ A → B** mostra a sequência de ciclos alternados. Com B desligada, A se repete. **Σ A + B** compara as ondas em fase pela soma ponto a ponto, com escala reduzida à metade quando B está ativa. O [manual do CZ-101](https://notebook.zoeblade.com/Downloads/Documentation/Casio/CZ-101_owners_manual.pdf) ilustra a sequência e as restrições para pares ressonantes.
+- **Modulation** reúne oitava, direção e ajuste fino de detune, Ring, Noise e vibrato com onda, Delay, Rate e Depth. Ring e Noise compartilham o seletor e atuam na segunda voz em linha dupla.
+- Em **Settings**, o portamento virtual ajusta o tempo por oitava. Zero desliga o efeito. Esse ajuste de execução fica fora do SysEx.
+
+### Analog e Native
+
+Cada linha tem três envelopes independentes de oito estágios. **Analog** é a visualização inicial. **Native** expõe Rate e Level de 0 a 99 em cada estágio, Sustain opcional e End com nível final zero.
+
+| Envelope | Controles em Analog | O que muda |
+| --- | --- | --- |
+| Pitch · DCO | ADSR e Amount | Amount define o pico e limita Sustain em unidades nativas. |
+| Filter · DCW | ADSR, Cutoff e Envelope Amount | Cutoff ajusta a base da distorção de fase. Com base positiva, os estágios representam base, pico, sustentação, retorno à base e final zero. |
+| Amp · DCA | ADSR e Level | Level define o pico de amplitude. |
+
+Alternar entre os modos preserva os dados nativos. **Convert to ADSR** simplifica explicitamente um envelope complexo e pode remover estágios. Use **Undo** para recuperar a edição anterior. Os tempos de Analog seguem a escala relativa `99 − Rate`. Cutoff não é uma frequência em Hz.
+
+Em **Envelopes**, arraste pontos na vertical para ajustar nível e na horizontal para tempo relativo ou Rate. **Copy** copia o envelope entre linhas. Nos knobs, use arraste vertical, roda do mouse, setas, Shift para ajuste fino, duplo clique para restaurar o padrão ou edição numérica.
+
+Em uma nota virtual sustentada, o estágio em curso acompanha as mudanças de nível e velocidade. Etapas já concluídas, como Attack, voltam a atuar na próxima nota. O vibrato usa mensagens compactas próprias e suavização da taxa e da afinação, preservando a fase do oscilador. Consulte [AUDIO.md](AUDIO.md) para as curvas, a implementação do DSP e os limites da emulação.
+
+### Visor de onda
+
+Durante a execução virtual, **Virtual · Out** mostra a saída mono do motor, inclusive acordes, com escala visual automática. Em repouso e em Hardware, **Preview** desenha uma nota estimada com envelopes, detune, vibrato e modulação. MIDI não transporta o áudio do CZ.
+
+Arraste diretamente no visor para editar o controle selecionado.
+
+| Seleção | Horizontal | Vertical |
+| --- | --- | --- |
+| Vibrato | Rate | Depth |
+| DCW 1 ou DCW 2 | Cutoff | Amount |
+| Mod | Off, Ring ou Noise, por região | Sem efeito |
+
+Envelopes DCW complexos permanecem protegidos até a edição em Native ou a conversão explícita.
+
+## Sequenciador
+
+1. Em **Sequencer**, ajuste **Length** de 1 a 32 passos, **BPM** de 30 a 240 e **Rate** para escolher a subdivisão, inclusive tercinas.
+2. Selecione um passo e edite **Note**, **Velocity** e **Gate**, ou ative **Step Rec** e toque notas ou acordes no teclado 3D, no computador ou no CZ conectado à entrada MIDI. Solte todas as teclas para avançar.
+3. Use **Rest** para inserir silêncio e **Tie** para prolongar o passo anterior. Ambos avançam o cursor durante a gravação.
+4. Pressione **Play**. Em Hardware, selecione uma saída MIDI. **Key transpose** usa C4, nota MIDI 60, como referência durante a reprodução.
+
+**Stop**, **Panic**, perda de foco e troca de rota interrompem a sequência. O relógio é interno, e o tráfego SysEx pode atrasar eventos MIDI. **Clear** limpa os 32 passos após confirmação. O padrão dura até recarregar a página e fica fora dos arquivos SysEx e do backup da biblioteca.
 
 ## Protocolo e compatibilidade
 
@@ -77,40 +152,88 @@ O envio de um timbre é sempre `F0 44 00 00 7n 20 60 [256 nibbles] F7`, com n de
 
 A [documentação técnica do Cosmo](https://cosmo-docs.purraudio.dev/presets/sysex.html) corrobora o tamanho e o empacotamento. A [discussão técnica do MIDIApps](https://github.com/krevis/MIDIApps/issues/56) registra a diferença entre resposta e carga. A [compilação do SysExDB](https://www.sysexdb.com/casio/cz-101) descreve lacunas na documentação de solicitação. A leitura experimental segue o [procedimento de solicitação do som atual](https://www.kasploosh.com/cz/13549-how_to_transfer_sysex/amidi-cz101-receive/). As tabelas foram comparadas com o HTML e ainda precisam de verificação independente no aparelho.
 
-## Receber o timbre atual
+O pedido do som atual é `F0 44 00 00 70 10 60 70 31 F7`. O editor espera uma resposta de 263 bytes com comando `0x30` no canal 1. A leitura cancela a transmissão pendente para evitar que o som local substitua o timbre solicitado.
 
-Ligue ambos os cabos MIDI. Salve antes o patch do editor se desejar mantê-lo. Em Settings escolha Input, Output e CH 1. No CZ selecione MIDI BASIC, CH 01, PROG CHANGE ENA, SOLO desligado e PROTECT OFF. Em Hardware, Auto Read começa ligado. Ao escolher um timbre no painel físico, o [Program Change transmitido pelo CZ](https://synth-diy.org/yg-archives2/raw/CZsynth/files/16_CZ-Docs/10_CZ101-MIDI_Implementation.html) dispara a leitura do som atual. O editor aguarda 120 ms para agrupar trocas rápidas e ignora respostas de seleções superadas. O nome CZ Program indica o número MIDI mais um. Se o CZ não transmitir a mudança, use Read current patch. Desative Auto Read em Settings para usar apenas a leitura manual. Use Save para guardar uma cópia na biblioteca e volte PROTECT para ON ao terminar.
+## Desenvolvimento
 
-O pedido de leitura usa F0 44 00 00 70 10 60 70 31 F7. O Web MIDI exige F7 para fechar o frame. Na leitura manual o editor para o sequenciador. Nas duas modalidades, cancela o envio pendente e aguarda por até quatro segundos uma resposta 0x30 de 263 bytes no canal 1. O patch recebido não é retransmitido. Cancelamento ou timeout preservam o timbre aberto. A compatibilidade dessa troca com interfaces físicas ainda precisa ser testada.
-
-## Sequencer
-
-A grade tem de 1 a 32 passos. Clique em um passo para editar nota, velocidade ou gate. Para usar o teclado físico, configure a entrada MIDI e o mesmo canal do CZ. Ative Step Rec, toque um acorde e solte todas as teclas para avançar. Rest insere silêncio e Tie prolonga o passo anterior. A entrada MIDI não é retransmitida durante a gravação. O teclado virtual permite programar sem hardware.
-
-Play usa o motor ativo. Em Hardware exige saída MIDI. Key transpose usa o dó central MIDI 60 como referência durante a reprodução. Stop, Panic, perda de foco e troca de rota interrompem a sequência. O relógio é interno e o tráfego SysEx pode atrasar eventos MIDI. O padrão fica em memória até recarregar a página e não faz parte do SysEx ou do backup de patches.
-
-## Testes
+Use Node.js 22.13+ da linha 22 ou Node 24 e npm. Na raiz do projeto, execute
 
 ```sh
+npm ci
+npm run dev
+```
+
+Abra o endereço local exibido pelo Vite. Para conferir a versão de produção, execute
+
+```sh
+npm run build
+npx vite preview
+```
+
+O build verifica os tipos, empacota a interface e o AudioWorklet e gera o service worker em `dist/`. Após a primeira instalação completa em HTTPS ou localhost, o editor e a biblioteca podem ser reabertos offline na mesma origem. O servidor de desenvolvimento não registra o service worker.
+
+Para publicar na Vercel, importe a raiz do projeto. O [vercel.json](vercel.json) configura Vite, `npm run build`, saída `dist` e revalidação de `sw.js`. Use a URL HTTPS da implantação. O editor também pode ser servido por uma hospedagem estática na raiz do domínio.
+
+### Arquitetura
+
+| Local | Responsabilidade |
+| --- | --- |
+| [src/store.ts](src/store.ts) | Estado Zustand, histórico, troca de motor, leitura do CZ e coordenação dos serviços |
+| [src/lib/cz101](src/lib/cz101) | Patch nativo, presets, conversões Analog, codec SysEx e prévias das ondas |
+| [src/lib/audio](src/lib/audio) | Adaptadores Virtual e Hardware, notas por origem, AudioWorklet, osciladores e envelopes |
+| [src/lib/midi](src/lib/midi) | Web MIDI, transporte, fila de envio e sequenciador |
+| [src/lib/storage.ts](src/lib/storage.ts) | IndexedDB e backup JSON |
+| [src/components](src/components) | Painéis React, controles, gráficos SVG e teclado 3D com Three.js, React Three Fiber e Drei |
+| [src/styles/hardware.css](src/styles/hardware.css) e [src/panel.css](src/panel.css) | Cores, materiais, controles físicos e composição responsiva |
+| [tests](tests) e [tools/audio.mjs](tools/audio.mjs) | Testes de regressão, simulação MIDI e análise de áudio offline |
+
+O projeto usa TypeScript estrito, CSS Modules, ESLint e Prettier. Veja [AGENTS.md](AGENTS.md) para as convenções de manutenção e [AUDIO.md](AUDIO.md) para a pesquisa sobre Cosmo PD-101, CrispyZebra e MAME uPD933, as licenças e a decisão de implementar o DSP próprio.
+
+### Painel e tipografia
+
+A referência mensurável é a textura de 2704 × 832 pixels do GLB fornecido. As áreas de tinta têm grafite `#4d4f50`, faixa preta `#1b1d1f`, azul `#99b3d2`, amarelo `#c9c167` e LCD `#819171`. O botão de memória mede 19 × 10 × 3 mm no modelo. A interface HTML adapta sua largura à inscrição e reduz a profundidade aparente a 3 px, com deslocamento de 2 px ao pressionar. A luz vem do alto à esquerda. Os logotipos e materiais do GLB permanecem no arquivo original.
+
+O título **CZ EDITOR** usa [Michroma](src/fonts/michroma/Michroma-Regular.ttf) hospedada localmente sob a [SIL Open Font License 1.1](public/fonts/michroma/OFL.txt). O texto em SVG ajusta peso, proporções e espaçamento para aproximar o desenho da Eurostile Bold Extended #2. As demais inscrições usam Helvetica Neue local ou substituta. O LCD usa uma matriz vetorial 5 × 7 de até 20 caracteres por linha. O seletor preserva os nomes completos.
+
+As referências de [Syntaur](https://syntaur.com/gallery.php?keyboard=54) e [Audiofanzine](https://en.audiofanzine.com/digital-synth/casio/CZ-101/) orientaram as inscrições. A correspondência com o instrumento físico é aproximada. Os knobs compactos têm onze marcas e se ajustam à altura da janela. Até 880 px de largura, **Edit line 1** e **Edit line 2** alternam o painel visível sem mudar **Line Select**. Em telas compactas, a aba **Modulation** reúne os controles globais que não cabem na faixa inferior.
+
+## Testes e validação
+
+```sh
+npm run typecheck
 npm run lint
 npm test
-npx playwright install chromium
-npm run e2e
+npm run test:local
 npm run build
 node tests/smoke.mjs
 ```
 
-Vitest executa testes de codec, conversões, histórico, transporte, IndexedDB com fake-indexeddb e componentes com React Testing Library. Playwright inicia o Vite e grava capturas em test-results nas dimensões 1920×1080, 1440×900, 1280×800 e 390×844. Confira as imagens nos dois modos. Os testes de MIDI usam portas simuladas somente no processo de teste.
+- **Vitest e React Testing Library** cobrem o codec, os cinco patches de referência, os envelopes, o DSP, a troca de motor, o teclado, a biblioteca com IndexedDB simulado, a leitura automática, o envio ao hardware e a proteção do vibrato.
+- **test:local** executa um subconjunto compartilhado com o executor de testes do Node, esbuild e jsdom. Os resultados se sobrepõem aos do Vitest.
+- **Smoke** carrega o pacote de produção e verifica o DOM, os estilos, o GLB, o cache e a passagem de notas do teclado do computador até o processador compilado em um ambiente Web Audio simulado a 44,1 kHz.
 
-Como alternativa, `npm run test:local` executa os casos compartilhados com node:test, esbuild, jsdom e React Testing Library. Inclui um dublê de transações em memória. O teste de smoke verifica o DOM e seletores do bundle gerado. Essas verificações não medem layout, IndexedDB real, funcionamento offline no navegador ou recepção no hardware.
-# cz-editor
+### Navegador e telas
 
-## Painel e fidelidade visual
+```sh
+npx playwright install chromium
+npm run e2e
+```
 
-A referência mensurável é a textura de 2704 × 832 pixels do GLB fornecido. As áreas de tinta têm grafite `#4d4f50`, faixa preta `#1b1d1f`, azul `#99b3d2`, amarelo `#c9c167` e LCD `#819171`. O botão de memória mede 19 × 10 × 3 mm no modelo. A interface HTML adapta sua largura à inscrição e reduz a profundidade aparente a 3 px, com deslocamento de 2 px ao pressionar. A luz vem do alto à esquerda. Os logotipos e materiais do GLB permanecem no arquivo original.
+O Playwright inicia o Vite em `127.0.0.1:5173`. Os cenários incluem a troca de presets, importação e exportação SysEx, IndexedDB, Live Send com MIDI simulado e áudio virtual. As capturas em `test-results/` cobrem Analog e Native em 1920 × 1080, 1440 × 900, 1280 × 800 e 390 × 844. Confira a visibilidade das teclas e dos knobs, o alinhamento das inscrições e a leitura do LCD.
 
-As descrições das fotos de [Syntaur](https://syntaur.com/gallery.php?keyboard=54) e [Audiofanzine](https://en.audiofanzine.com/digital-synth/casio/CZ-101/) orientaram a organização das inscrições. As fotografias em resolução integral não ficaram acessíveis para comparação de pixels. A fonte industrial original não foi confirmada. As inscrições usam Helvetica Neue local ou substituta com pesos, espaçamentos e tamanhos específicos para títulos, teclas e parâmetros. A matriz vetorial 5 × 7 do LCD é uma interpretação própria, com até 20 caracteres por linha. Os nomes completos continuam armazenados e acessíveis no seletor.
+### Comparar timbres offline
 
-Os knobs compactos são uma adaptação para edição direta. A graduação tem onze marcas e o diâmetro acompanha a altura da janela. Até 880 px de largura, Edit line 1 e Edit line 2 alternam o painel visível sem alterar Line Select. Em telas compactas, Modulation reúne os controles globais que não couberem na faixa inferior. Os tokens ficam em `src/styles/hardware.css`, a composição em `src/panel.css` e os componentes em `src/components`.
+Após o build, rode o primeiro comando para analisar os cinco patches originais. O segundo exemplo compara dois arquivos próprios na nota MIDI 69.
 
-Os testes Playwright verificam se as áreas de edição e os knobs cabem no painel antes de capturar as telas. A aprovação visual exige abrir as capturas de Analog e Native e comparar inscrições, espaçamento, contraste, teclas, sombras e LCD com as fotografias. A validação de DOM e os testes unitários não medem a aparência renderizada.
+```sh
+npm run audio
+NOTE=69 npm run audio -- primeiro.syx segundo.syx
+```
+
+A ferramenta executa o processador compilado em blocos de 128 amostras a 48 kHz. Em `test-results/audio/`, abra `compare.svg` para comparar as ondas e os espectros. Cada patch gera um WAV mono de 16 bits e um CSV com frequência e amplitude em dBFS. A nota padrão é MIDI 60, com seis segundos de sustentação e um segundo de release. Copie os resultados que quiser guardar antes de repetir os testes.
+
+### O que ainda precisa de validação física
+
+A renderização offline verifica o sinal gerado pelo software. A fidelidade sonora exige comparar gravações do CZ-101 e do motor virtual com o mesmo patch, nota, duração e afinação. O motor usa Lá 440 Hz e não modela o DAC nem o circuito analógico. Curvas, Key Follow, ganho, modulações e prioridade de vozes ainda precisam de calibração.
+
+No aparelho, confira a leitura por Program Change, a troca de patches com notas sustentadas, o comportamento de Retrigger e as caudas de release durante edições de vibrato. A resposta depende do CZ e da interface MIDI. Os testes com portas simuladas não confirmam a recepção física.

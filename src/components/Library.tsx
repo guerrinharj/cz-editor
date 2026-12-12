@@ -157,6 +157,21 @@ function matchesMemory(saved: Tone, current: Tone) {
     saved.base === current.base
   );
 }
+function EditorTitle() {
+  return (
+    <strong className="brand">
+      <svg role="img" aria-label="CZ EDITOR" viewBox="0 0 748 122.05">
+        <text
+          x="0 107 202 225 313 419 451 545 648"
+          y="88"
+          transform="scale(1 1.21)"
+        >
+          CZ EDITOR
+        </text>
+      </svg>
+    </strong>
+  );
+}
 export function Top() {
   const { tone, past, future } = usePatch(),
     { tones, ready } = useUI(),
@@ -176,9 +191,7 @@ export function Top() {
   }
   return (
     <header>
-      <strong className="brand">
-        CZ<span>–101</span> <b>EDITOR</b>
-      </strong>
+      <EditorTitle />
       <PanelDiagrams />
       <div className="soundSource" role="group" aria-label="Sound source">
         <small>Sound source</small>
