@@ -18,7 +18,7 @@ export function componentSuite(test: (name: string, run: () => void) => void) {
         view
           .getByLabelText("Sum · Sawtooth + Off")
           .querySelectorAll("path")[1]
-          .getAttribute("d")
+          .getAttribute("d"),
       );
       const original = bytes();
       fireEvent.click(view.getAllByText("CZ A → B")[0]);
@@ -27,7 +27,7 @@ export function componentSuite(test: (name: string, run: () => void) => void) {
       fireEvent.change(b, { target: { value: "6" } });
       assert.equal(
         view.getAllByLabelText("A")[0].querySelectorAll("option").length,
-        5
+        5,
       );
       const before = bytes();
       fireEvent.click(view.getByRole("button", { name: "Settings" }));
@@ -103,7 +103,7 @@ export function componentSuite(test: (name: string, run: () => void) => void) {
       cleanup();
     }
   });
-  test("navigation preserves complex patch until explicit conversion", () => {
+  test("complex patches have ADSR immediately and keep native stages", () => {
     change(defaults[4]);
     ui({ tab: "Synthesis", native: false });
     const before = bytes(),
@@ -112,7 +112,14 @@ export function componentSuite(test: (name: string, run: () => void) => void) {
       for (const x of ["Settings", "Modulation", "Patch Library", "Envelopes"])
         fireEvent.click(view.getByRole("button", { name: x }));
       assert.deepEqual(bytes(), before);
-      fireEvent.click(view.getAllByText("Convert to ADSR")[0]);
+      assert.equal(view.queryByText("Convert to ADSR"), null);
+      const env = usePatch.getState().tone.patch.lines[0].DCW;
+      fireEvent.keyDown(view.getAllByRole("slider", { name: "Attack" })[0], {
+        key: env.r[0] ? "End" : "Home",
+      });
+      const edited = usePatch.getState().tone.patch.lines[0].DCW;
+      assert.deepEqual({ ...edited, r: env.r }, env);
+      assert.deepEqual(edited.r.slice(1), env.r.slice(1));
       assert.notDeepEqual(bytes(), before);
       fireEvent.click(view.getByText("Undo"));
       assert.deepEqual(bytes(), before);

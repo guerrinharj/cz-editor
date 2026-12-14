@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useMemo, type PointerEvent } from "react";
 import { virtual, usePatch, useMidi, edit, begin, finish } from "../store";
 import { clamp } from "../lib/cz101/model";
 import { scopePath } from "../lib/cz101/scope";
-import { analogParams, nativeAnalog } from "../lib/cz101/analog";
+import { controlsFor, editAnalog } from "../lib/cz101/analog";
 
 export function Scope() {
   const tone = usePatch((s) => s.tone),
@@ -60,12 +60,10 @@ export function Scope() {
     waiting = useMidi((s) => s.vibPending);
   const [tool, choose] = useState("Vibrato");
   const index = p.mode === 1 ? 1 : p.mode === 3 && tool === "DCW 2" ? 1 : 0;
-  const filter = analogParams(p.lines[index].DCW, "DCW");
+  const filter = controlsFor(p.lines[index].DCW, "DCW");
   const isFilter = tool.startsWith("DCW");
   const hint = isFilter
-    ? filter
-      ? "X cutoff · Y amount"
-      : "Custom DCW · Edit in Native"
+    ? "X cutoff · Y amount"
     : tool === "Vibrato"
       ? "X rate · Y depth"
       : p.mod === 1 && p.mode < 2
@@ -75,7 +73,7 @@ export function Scope() {
     tool === "Mod"
       ? null
       : isFilter
-        ? filter && [filter.cut, filter.amount]
+        ? [filter.cut, filter.amount]
         : [p.rate, p.depth];
   function draw(e: PointerEvent<SVGSVGElement>) {
     const box = e.currentTarget.getBoundingClientRect();
@@ -83,11 +81,10 @@ export function Scope() {
       y = clamp((99 * (box.bottom - e.clientY)) / box.height);
     edit((t) => {
       if (isFilter) {
-        if (filter)
-          t.lines[index].DCW = nativeAnalog(
-            { ...filter, cut: x, amount: y },
-            "DCW",
-          );
+        t.lines[index].DCW = editAnalog(t.lines[index].DCW, "DCW", {
+          cut: x,
+          amount: y,
+        });
       } else if (tool === "Vibrato") {
         t.rate = x;
         t.depth = y;
@@ -114,7 +111,6 @@ export function Scope() {
         viewBox="0 0 960 100"
         preserveAspectRatio="none"
         onPointerDown={(e) => {
-          if (isFilter && !filter) return;
           begin();
           e.currentTarget.setPointerCapture(e.pointerId);
           draw(e);

@@ -11,8 +11,8 @@ import {
 import {
   type Analog,
   analogParams,
-  nativeAnalog,
-  simplifiedParams,
+  controlsFor,
+  editAnalog,
   visualDuration,
 } from "../lib/cz101/analog";
 import { turn, usePatch, useUI, edit, begin, finish } from "../store";
@@ -83,7 +83,7 @@ export function HardwareEnvelope({
             }
             if (i === 4) a.r += delta;
             if ((i === 0 || i === 4) && kind === "DCW") a.cut = v;
-            set(nativeAnalog(a, kind));
+            set(editAnalog(d.env, kind, a));
           } else {
             const e = structuredClone(d.env);
             e.r[i - 1] = clamp(e.r[i - 1] - delta);
@@ -187,7 +187,7 @@ export function EnvelopePanel({ i, large }: { i: number; large: boolean }) {
   const [kind, choose] = useState<Kind>(i ? "DCA" : "DCW");
   const native = useUI((s) => s.native),
     env = usePatch((s) => (s.moving ?? s.tone.patch).lines[i][kind]);
-  const p = native ? null : analogParams(env, kind),
+  const p = controlsFor(env, kind),
     set = (e: Envelope) => edit((t) => (t.lines[i][kind] = e));
   const fields: Partial<Record<keyof Analog, string>> = {
     ...(kind === "DCW" ? { cut: "Cutoff", amount: "Env amt" } : {}),
@@ -226,10 +226,10 @@ export function EnvelopePanel({ i, large }: { i: number; large: boolean }) {
           Copy → {2 - i}
         </HardwareButton>
       </div>
-      <HardwareEnvelope {...{ p, env, kind, set }} />
+      <HardwareEnvelope {...{ env, kind, set }} p={native ? null : p} />
       {native ? (
         <Native {...{ env, kind, set }} />
-      ) : p ? (
+      ) : (
         <div className="row params">
           {(Object.keys(fields) as (keyof Analog)[]).map((k) => (
             <HardwareKnob
@@ -243,26 +243,12 @@ export function EnvelopePanel({ i, large }: { i: number; large: boolean }) {
                   n,
                   (patch, value) => {
                     const line = patch.lines[i];
-                    const params = analogParams(line[kind], kind);
-                    if (params)
-                      line[kind] = nativeAnalog(
-                        { ...params, [k]: value },
-                        kind,
-                      );
+                    line[kind] = editAnalog(line[kind], kind, { [k]: value });
                   },
                 )
               }
             />
           ))}
-        </div>
-      ) : (
-        <div className="warning">
-          Custom envelope · ADSR replaces native stages. Undo available.{" "}
-          <HardwareButton
-            onClick={() => set(nativeAnalog(simplifiedParams(env, kind), kind))}
-          >
-            Convert to ADSR
-          </HardwareButton>
         </div>
       )}
     </HardwarePanel>

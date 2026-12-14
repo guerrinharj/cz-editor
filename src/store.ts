@@ -36,6 +36,7 @@ export const ui = useUI.setState;
 export const useMidi = create(() => ({
   virtual: true,
   glide: 0,
+  reference: 440,
   outputs: [] as MIDIOutput[],
   inputs: [] as MIDIInput[],
   input: "",

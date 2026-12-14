@@ -1,5 +1,6 @@
+import bank from "../src/data/factory-patches.json";
 import { expect, test } from "vitest";
-import { CZ } from "../src/lib/audio/dsp";
+import { CZ, chipRate } from "../src/lib/audio/dsp";
 import { pd, Oscillator, speed, Stage, target } from "../src/lib/audio/phase";
 import { makePatch } from "../src/lib/cz101/model";
 import { parse, frame, encode, decode } from "../src/lib/cz101/codec";
@@ -124,7 +125,7 @@ test("DCW, waveform and DCA sustain edits do not restart phase or attack", () =>
   expect(v.a.dcw).toBe(target("DCW", 82));
   expect(v.a.amp.value).toBe(target("DCA", 93));
   expect(v.a.amp.index).toBe(1);
-  expect(v.age).toBe(hz + 4800);
+  expect(v.age).toBe(chipRate * 1.1);
 });
 test("independent line selection, detune, ring, noise, key follow and delayed vibrato", () => {
   const p = makePatch();
@@ -214,10 +215,83 @@ test("vibrato edits slew pitch across blocks without resetting voices or envelop
         previous = voice.modulation;
       }
     }
-    expect(voice.age).toBe(sampleRate + 25601);
+    expect(voice.age).toBe(
+      Math.floor(((sampleRate + 25601) * chipRate) / sampleRate),
+    );
     expect(voice.a.amp.index).toBe(stage);
     s.vibrato({ rate: 0, depth: 0, delay: 0, vwave: 0 });
     play(s, 2048);
     expect(voice.modulation).toBe(0);
   }
+});
+
+test("fixed chip clock keeps host rates in sync and limits high pitch DCW", () => {
+  const p = makePatch();
+  p.lines[0].DCW.l[0] = p.lines[0].DCW.l[1] = 99;
+  const states = [44100, 48000, 96000].map((rate) => {
+    const s = new CZ(rate, p);
+    s.on(45);
+    s.on(93);
+    const audio = play(s, rate);
+    expect(audio.every(Number.isFinite)).toBe(true);
+    const [low, high] = s.voices;
+    expect(low.age).toBe(chipRate);
+    expect(high.a.dcw).toBeLessThan(low.a.dcw);
+    expect(high.a.dcw).toBe(1024 - Math.floor((1760 * 8192) / chipRate));
+    return high.a.osc.position;
+  });
+  expect(new Set(states).size).toBe(1);
+});
+test("window applies to both cycles of mixed resonance pairs", () => {
+  const osc = new Oscillator(),
+    line = makePatch().lines[0];
+  line.w1 = 2;
+  line.w2 = 6;
+  osc.position = 0.5;
+  expect(osc.next(line, 1, 300)).toEqual(pd(2, 0.5, 300, 6));
+  expect(osc.next(line, 1, 300)).toEqual(pd(6, 0.5, 300));
+});
+test("asymmetric resonance has no sustained DC offset", () => {
+  const p = sine();
+  p.lines[0].w1 = 7;
+  const s = new CZ(48000, p);
+  s.on(69);
+  play(s, 48000);
+  const y = play(s, 48000);
+  expect(Math.abs(y.reduce((sum, v) => sum + v, 0) / y.length)).toBeLessThan(
+    0.0001,
+  );
+  expect(y.some((v) => v > 0.001)).toBe(true);
+});
+
+test("RHODES follows the measured release and vibrato at an adjustable reference pitch", () => {
+  const p = decode(
+    Uint8Array.from(bank.patches.find((t) => t.name === "RHODES")!.bytes),
+  );
+  const synth = new CZ(hz, p);
+  synth.tuning = 12 * Math.log2(442.9 / 440);
+  synth.on(64);
+  const y = play(synth, 6400);
+  const rms = (arr: Float32Array) =>
+    Math.sqrt(arr.reduce((s, v) => s + v * v, 0) / arr.length);
+  const ref = rms(y.slice(2144, 5744));
+  expect(synth.voices[0].a.step * chipRate).toBeCloseTo(663.6, 0);
+  synth.off(64);
+  const tail = play(synth, 3 * hz);
+  for (const [index, expected] of [
+    [9, -8.46],
+    [19, -17.08],
+    [39, -35],
+    [55, -52.68],
+  ]) {
+    const start = 7200 + index * 2400 - 6656;
+    expect(
+      Math.abs(
+        20 * Math.log10(rms(tail.slice(start, start + 2400)) / ref) - expected,
+      ),
+    ).toBeLessThan(0.6);
+  }
+  const lfo = synth.voices[0].lfo;
+  play(synth, 4800);
+  expect((synth.voices[0].lfo - lfo + 1) % 1).toBeCloseTo(0.51, 2);
 });

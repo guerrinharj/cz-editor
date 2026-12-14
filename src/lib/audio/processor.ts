@@ -34,6 +34,9 @@ class Processor extends AudioWorkletProcessor {
           case "sustain":
             s.sustain(!!m.value);
             break;
+          case "tuning":
+            s.tuning = m.value;
+            break;
           case "glide":
             s.glide = m.value;
             break;

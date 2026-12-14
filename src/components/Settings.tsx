@@ -36,6 +36,30 @@ export function Settings() {
               }}
             />
           </HardwareLabel>
+          <HardwareLabel>
+            Virtual A4 · {s.reference.toFixed(1)} Hz
+            <input
+              aria-label="Virtual A4"
+              type="range"
+              min={420}
+              max={460}
+              step={0.1}
+              value={s.reference}
+              onChange={(e) => {
+                const reference = +e.target.value;
+                midi({ reference });
+                virtual.tune(reference);
+              }}
+            />
+          </HardwareLabel>
+          <HardwareButton
+            onClick={() => {
+              midi({ reference: 440 });
+              virtual.tune(440);
+            }}
+          >
+            Reset A4
+          </HardwareButton>
           For MIDI input, press Virtual to enable browser audio.
         </div>
       )}

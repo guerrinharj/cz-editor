@@ -131,7 +131,7 @@ Cada linha tem três envelopes independentes de oito estágios. **Analog** é a 
 | Filter · DCW | ADSR, Cutoff e Envelope Amount | Cutoff ajusta a base da distorção de fase. Com base positiva, os estágios representam base, pico, sustentação, retorno à base e final zero. |
 | Amp · DCA | ADSR e Level | Level define o pico de amplitude. |
 
-Alternar entre os modos preserva os dados nativos. **Convert to ADSR** simplifica explicitamente um envelope complexo e pode remover estágios. Use **Undo** para recuperar a edição anterior. Os tempos de Analog seguem a escala relativa `99 − Rate`. Cutoff não é uma frequência em Hz.
+Analog sempre mostra ADSR. Nos envelopes complexos, o gráfico resume o contorno. Abrir o patch ou trocar de modo preserva todos os estágios. Attack altera a primeira taxa, Release altera a última e Decay atua na chegada ao sustain ou na etapa anterior ao final. Level e Env amt redimensionam o contorno. Ajustar Sustain pode criar sustentação e editar envelopes curtos pode acrescentar etapas. Use Native para editar cada ponto e Undo para desfazer. Os tempos de Analog seguem a escala relativa `99 − Rate`. Cutoff não é uma frequência em Hz.
 
 Em **Envelopes**, arraste pontos na vertical para ajustar nível e na horizontal para tempo relativo ou Rate. **Copy** copia o envelope entre linhas. Nos knobs, use arraste vertical, roda do mouse, setas, Shift para ajuste fino, duplo clique para restaurar o padrão ou edição numérica.
 
@@ -149,7 +149,7 @@ Arraste diretamente no visor para editar o controle selecionado.
 | DCW 1 ou DCW 2 | Cutoff | Amount |
 | Mod | Off, Ring ou Noise, por região | Sem efeito |
 
-Envelopes DCW complexos permanecem protegidos até a edição em Native ou a conversão explícita.
+O controle XY de DCW usa a mesma representação dos knobs, inclusive nos envelopes complexos.
 
 ## Sequenciador
 

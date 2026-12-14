@@ -6,7 +6,8 @@ const table = Float32Array.from(
   (_, i) =>
     Math.floor(2047.5 * (1 - Math.cos((2 * Math.PI * i) / 2047))) / 2047.5,
 );
-export function pd(w: number, x: number, d: number) {
+export function pd(w: number, x: number, d: number, windowType = w) {
+  x = Math.floor(x * 2048) / 2048;
   const pivot = (1024 - Math.min(1023, d | 0)) / 2048;
   let phase = x,
     window = 1;
@@ -31,20 +32,25 @@ export function pd(w: number, x: number, d: number) {
       break;
     default:
       phase = x * (1 + Math.floor(d) / 64);
-      window =
-        w === 6
-          ? 1 - x
-          : w === 7
-            ? 1 - Math.abs(2 * x - 1)
-            : Math.min(1, 2 - 2 * x);
   }
-  return table[(phase * 2048) & 2047] * window - 1;
+  if (windowType >= 6)
+    window =
+      windowType === 6
+        ? 1 - x
+        : windowType === 7
+          ? 1 - Math.abs(2 * x - 1)
+          : Math.min(1, 2 - 2 * x);
+  const sample = table[(phase * 2048) & 2047];
+  return window === 1
+    ? sample - 1
+    : Math.floor(sample * 2047.5 * window + 0.0001) / 2047.5 - 1;
 }
 export class Oscillator {
   position = 0;
   next(line: Line, step: number, dcw: number) {
     const wave = this.position >= 1 && line.w2 ? line.w2 : line.w1;
-    const y = pd(wave, this.position % 1, dcw);
+    // The two alternating cycles share one window register.
+    const y = pd(wave, this.position % 1, dcw, Math.max(line.w1, line.w2));
     this.position = (this.position + step) % 2;
     return y;
   }

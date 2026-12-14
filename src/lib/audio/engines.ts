@@ -8,7 +8,7 @@ export type Command =
   | { type: "patch"; patch: Patch }
   | { type: "vibrato"; params: Vibrato }
   | {
-      type: "on" | "off" | "bend" | "sustain" | "glide" | "panic";
+      type: "on" | "off" | "bend" | "sustain" | "glide" | "tuning" | "panic";
       value: number;
     };
 export interface SynthEngine {
@@ -49,6 +49,7 @@ export class VirtualCZEngine extends Notes implements SynthEngine {
   }
   private loading?: Promise<void>;
   private glide = 0;
+  private reference = 440;
   private wheel = 8192;
   private pedal = false;
   constructor(
@@ -97,6 +98,7 @@ export class VirtualCZEngine extends Notes implements SynthEngine {
               node.connect(this.meter);
             }
             this.post({ type: "patch", patch: this.patch });
+            this.tune(this.reference);
             this.portamento(this.glide);
             this.bend(this.wheel);
             this.sustain(this.pedal);
@@ -160,6 +162,10 @@ export class VirtualCZEngine extends Notes implements SynthEngine {
   sustain(down: boolean) {
     this.pedal = down;
     this.post({ type: "sustain", value: Number(down) });
+  }
+  tune(hz: number) {
+    this.reference = hz;
+    this.post({ type: "tuning", value: 12 * Math.log2(hz / 440) });
   }
   portamento(value: number) {
     this.glide = value;

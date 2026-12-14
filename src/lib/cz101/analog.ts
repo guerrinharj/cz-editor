@@ -90,28 +90,76 @@ export function nativeAnalog(p: Analog, k: Kind): Envelope {
     e,
   };
 }
-export function simplifiedParams(e: Envelope, k: Kind): Analog {
-  const peak = Math.max(...e.l.slice(0, e.e + 1)),
-    sus = e.s >= 0 ? e.l[e.s] : 0;
-  if (k !== "DCW")
-    return {
-      cut: 0,
-      amount: 0,
-      peak,
-      a: timeFromRate(e.r[0]),
-      d: timeFromRate(e.r[Math.max(0, e.s)]),
-      s: Math.min(peak, sus),
-      r: timeFromRate(e.r[e.e]),
-    };
+// Analog is a view. A multi-stage contour keeps its intermediate steps.
+export function controlsFor(e: Envelope, k: Kind): Analog {
+  const exact = analogParams(e, k);
+  if (exact) return exact;
+  const levels = e.l.slice(0, e.e);
+  const peak = Math.max(0, ...levels);
+  const cut = k === "DCW" && levels.length > 1 ? Math.min(...levels) : 0;
+  const sustain = e.s < 0 ? cut : e.l[e.s];
   return {
-    peak: 0,
-    cut: 0,
-    amount: peak,
     a: timeFromRate(e.r[0]),
-    d: timeFromRate(e.r[Math.max(0, e.s)]),
-    s: Math.min(peak, sus),
+    d: timeFromRate(e.r[decayIndex(e)]),
+    s: Math.max(0, sustain - cut),
     r: timeFromRate(e.r[e.e]),
+    cut,
+    amount: k === "DCW" ? peak - cut : 0,
+    peak: k === "DCW" ? 0 : peak,
   };
+}
+function decayIndex(e: Envelope) {
+  return e.s > 0 ? e.s : Math.max(1, e.e - 1);
+}
+
+export function editAnalog(
+  e: Envelope,
+  k: Kind,
+  changes: Partial<Analog>,
+): Envelope {
+  const before = controlsFor(e, k);
+  const p = normalizeAnalog({ ...before, ...changes }, k);
+  if (
+    (Object.keys(p) as (keyof Analog)[]).every((key) => p[key] === before[key])
+  )
+    return e;
+  // Preserve unused slots and their imported quantization when editing.
+  function expand() {
+    const result = nativeAnalog(p, k);
+    for (let i = result.e + 1; i < 8; i++) {
+      result.l[i] = e.l[i];
+      result.r[i] = e.r[i];
+    }
+    return result;
+  }
+  if (analogParams(e, k)) return expand();
+  const out = { ...e, l: e.l.slice(), r: e.r.slice() };
+  // Make room for independent rise, decay and release only when needed.
+  if (
+    !e.e ||
+    (e.e === 1 &&
+      (p.d !== before.d || p.s !== before.s || p.cut !== before.cut))
+  ) {
+    return expand();
+  }
+  if (p.a !== before.a) out.r[0] = rateFromTime(p.a);
+  if (p.d !== before.d) out.r[decayIndex(e)] = rateFromTime(p.d);
+  if (p.r !== before.r) out.r[e.e] = rateFromTime(p.r);
+  const oldPeak = k === "DCW" ? before.amount : before.peak;
+  const newPeak = k === "DCW" ? p.amount : p.peak;
+  if (oldPeak !== newPeak || before.cut !== p.cut) {
+    for (let i = 0; i < e.e; i++) {
+      const fraction = oldPeak
+        ? (e.l[i] - before.cut) / oldPeak
+        : Number(i === 0);
+      out.l[i] = clamp(p.cut + fraction * newPeak);
+    }
+  }
+  if (p.s !== before.s) {
+    if (out.s < 0) out.s = out.e - 1;
+    out.l[out.s] = p.s + p.cut;
+  }
+  return out;
 }
 // Relative graphical duration: not calibrated to seconds. Level distance matters too.
 export function visualDuration(t: number, delta: number) {
