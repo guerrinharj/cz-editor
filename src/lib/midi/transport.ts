@@ -1,11 +1,41 @@
 import { Notes } from "../audio/notes";
 import { currentSoundRequest } from "../cz101/codec";
 import { Scheduler } from "./scheduler";
+export type MotionMode = "Classic" | "Staggered" | "Seamless";
 export class Transport extends Notes {
   output?: MIDIOutput;
   channel = 0;
 
   retrigger = false;
+  mode: MotionMode = "Classic";
+  coverGap?: (ms: number) => boolean;
+  resetBridge?: () => void;
+  private velocities = new Map<number, number>();
+  private stagger?: ReturnType<typeof setTimeout>;
+  private rotation = 0;
+  cancelTransitions() {
+    clearTimeout(this.stagger);
+    this.resetBridge?.();
+  }
+  private staggerNotes(notes: number[]) {
+    const offset = this.rotation++ % notes.length;
+    const held = notes.map((n) => this.notes.get(n));
+    let i = 0;
+    const renew = () => {
+      if (!this.retrigger || this.mode !== "Staggered") return;
+      const index = (offset + i++) % notes.length,
+        n = notes[index];
+      if (held[index] === this.notes.get(n)) {
+        this.send([128 + this.channel, n, 0]);
+        this.send([144 + this.channel, n, this.velocities.get(n) ?? 100]);
+      }
+      if (i < notes.length) this.stagger = setTimeout(renew, 14);
+    };
+    this.stagger = setTimeout(
+      renew,
+      Math.max(0, this.until - performance.now()),
+    );
+  }
 
   private until = 0;
   constructor(
@@ -17,10 +47,28 @@ export class Transport extends Notes {
   scheduler = new Scheduler(
     () => this.until,
     (data) => {
+      clearTimeout(this.stagger);
       const notes = this.retrigger ? [...this.notes.keys()] : [];
+      if (notes.length && this.mode === "Staggered") {
+        const t = this.send([...data], 20);
+        if (Number.isFinite(t)) this.staggerNotes(notes);
+        return t;
+      }
+      if (notes.length && this.mode === "Seamless") {
+        const ms =
+          Math.max(0, this.until - performance.now()) +
+          (data.length + 6 * notes.length) * 0.32 +
+          20;
+        if (!this.coverGap?.(ms)) return this.send([...data], 20);
+      }
       for (const n of notes) this.send([128 + this.channel, n, 0]);
       const t = this.send([...data], 20);
-      for (const n of notes) this.send([144 + this.channel, n, 100]);
+      for (const n of notes)
+        this.send([
+          144 + this.channel,
+          n,
+          this.mode === "Classic" ? 100 : (this.velocities.get(n) ?? 100),
+        ]);
       return t;
     },
   );
@@ -49,9 +97,12 @@ export class Transport extends Notes {
     return Number.isFinite(this.send(currentSoundRequest()));
   }
   protected start(n: number, v: number) {
-    return Number.isFinite(this.send([144 + this.channel, n, v]));
+    const sent = Number.isFinite(this.send([144 + this.channel, n, v]));
+    if (sent) this.velocities.set(n, v);
+    return sent;
   }
   protected end(n: number) {
+    this.velocities.delete(n);
     this.scheduler.released();
     this.send([128 + this.channel, n, 0]);
   }
@@ -62,6 +113,7 @@ export class Transport extends Notes {
     this.send([224 + this.channel, v & 127, v >> 7]);
   }
   panic() {
+    this.cancelTransitions();
     for (const n of this.notes.keys()) this.off(n, "", true);
     if (this.output) {
       this.send([176 + this.channel, 123, 0]);

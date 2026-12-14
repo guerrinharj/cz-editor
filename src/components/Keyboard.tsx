@@ -1,5 +1,6 @@
 import { HardwareSlider, HardwareButton, HardwareLabel } from "./Hardware";
 import {
+  setRetrigger,
   panic,
   pitch,
   midi,
@@ -28,6 +29,7 @@ export function Keyboard() {
   const oct = useMidi((s) => s.oct),
     hold = useMidi((s) => s.hold),
     hardware = useMidi((s) => !s.virtual),
+    mode = useMidi((s) => s.motionMode),
     retrigger = useMidi((s) => s.retrigger),
     live = useMidi((s) => s.live),
     output = useMidi((s) => !s.virtual && s.output);
@@ -38,7 +40,7 @@ export function Keyboard() {
   }
   return (
     <footer>
-      {hardware && retrigger && (
+      {hardware && retrigger && mode === "Classic" && (
         <div className="caution">
           Held voices may ignore edits. Retrigger restarts notes and may cause
           audible cuts.
@@ -106,10 +108,7 @@ export function Keyboard() {
               disabled={!hardware}
               label="Retrigger"
               on={retrigger}
-              set={(v) => {
-                wire.retrigger = v;
-                midi({ retrigger: v });
-              }}
+              set={(v) => setRetrigger(v)}
             />
           </div>
         </div>

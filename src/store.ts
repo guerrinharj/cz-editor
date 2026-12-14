@@ -1,4 +1,5 @@
-import { stopInput } from "./lib/audio/input";
+import type { MotionMode } from "./lib/midi/transport";
+import { coverGap, resetBridge, stopInput } from "./lib/audio/input";
 import { create } from "zustand";
 import {
   defaults,
@@ -44,6 +45,7 @@ export const useMidi = create(() => ({
   reading: false,
   autoRead: true,
   live: true,
+  motionMode: "Classic" as MotionMode,
   retrigger: false,
   hold: false,
   interval: 250,
@@ -65,6 +67,17 @@ export function report(msg: string) {
   if (msg.startsWith("Error")) ui({ notice: msg });
 }
 export const wire = new HardwareCZEngine(report, (notes) => midi({ notes }));
+wire.coverGap = coverGap;
+wire.resetBridge = resetBridge;
+export function setRetrigger(retrigger: boolean, motionMode = wire.mode) {
+  wire.cancelTransitions();
+  wire.mode = motionMode;
+  wire.scheduler.minimumInterval =
+    retrigger && motionMode !== "Classic" ? 250 : 0;
+  wire.retrigger = retrigger;
+  wire.scheduler.schedule();
+  midi({ retrigger, motionMode });
+}
 wire.voiceLimit = () => (usePatch.getState().tone.patch.mode >= 2 ? 4 : 8);
 export const virtual = new VirtualCZEngine(
   usePatch.getState().tone.patch,

@@ -80,7 +80,15 @@ Os oito botões de memória do **modelo 3D** selecionam as oito primeiras entrad
 
 **Live Send** começa ligado. Durante uma edição contínua, a fila transmite periodicamente a versão mais recente, elimina duplicatas automáticas e mantém somente um patch pendente. Escolha **125, 250, 500 ou 1.000 ms** em Settings. O padrão é 250 ms e a preferência fica no localStorage. O agendamento considera 0,32 ms por byte MIDI DIN e mais 20 ms após o SysEx.
 
-Uma voz do CZ já em execução pode ignorar a troca de timbre. **Retrigger** começa desligado. Ao ativá-lo, o editor solta e reataca as notas que controla após o envio, o que pode causar interrupções audíveis.
+### Seamless Motion
+
+Uma voz sustentada pode ignorar a troca de timbre. Em **Hardware → Settings**, escolha como renovar as notas do editor e do sequenciador. O editor não reenvia notas recebidas pelo MIDI IN.
+
+- **Classic** começa com **Retrigger** desligado. Ao ligá-lo, o editor solta todas as notas antes do SysEx e as reinicia juntas depois do envio.
+- **Staggered** envia o patch e reataca uma nota por vez, com 14 ms entre elas. Experimente em acordes.
+- **Seamless** usa o áudio recente do CZ para cobrir o reataque e voltar gradualmente à entrada ao vivo. Ligue **Connect audio** e **Monitor** com fones. Desative a monitoração direta da interface para ouvir apenas o áudio processado. Sem Monitor, o reataque fica suspenso. Comece com **Buffer** de 180 ms e **Crossfade** de 40 ms. O buffer limita o trecho reaproveitado e o crossfade controla o tempo de volta ao som ao vivo.
+
+Os dois últimos modos ativam **Retrigger** e adotam um intervalo mínimo de 250 ms entre atualizações. Ligue **Live Send** para acompanhar o Motion Rec. A transição depende do áudio disponível antes do envio, da latência da interface e do ataque do novo som. Teste com notas longas e ajuste o crossfade. O efeito só aparece na saída do navegador.
 
 **VIB PENDING** indica que o patch inteiro está aguardando envio. Para reduzir cortes ao editar o vibrato, o editor espera o fim do gesto, 180 ms desde a última alteração, a parada do sequenciador e a liberação das notas e do pedal CC64 detectados. Também respeita pelo menos 500 ms desde o último envio e desde a última liberação. Alterações posteriores entram no mesmo patch pendente.
 

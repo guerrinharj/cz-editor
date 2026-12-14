@@ -263,7 +263,12 @@ test("CZ input shows a waveform, monitors only on demand and closes on Virtual",
   await button("Connect audio").click();
   await expect(page.getByText("CZ · IN", { exact: true })).toBeVisible();
   await expect(button("Monitor")).toHaveAttribute("aria-pressed", "false");
+  await button("Seamless").click();
+  await expect(page.getByText(/Retrigger paused/)).toBeVisible();
   await button("Monitor").click();
+  await expect(page.getByText(/Monitor blends/)).toBeVisible();
+  await page.getByRole("slider", { name: "Crossfade" }).press("ArrowRight");
+  await expect(page.getByText("Crossfade · 45 ms")).toBeVisible();
   await button("Synthesis").click();
   await button("Settings").click();
   await expect(button("Monitor")).toHaveAttribute("aria-pressed", "true");

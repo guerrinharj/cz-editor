@@ -1,6 +1,7 @@
 // One replaceable pending frame. Output timestamps include other DIN traffic.
 export class Scheduler {
   interval = 250;
+  minimumInterval = 0;
   private vibrato = false;
   private settleUntil = 0;
   private releaseUntil = 0;
@@ -37,7 +38,11 @@ export class Scheduler {
     // Every CZ tone update replaces the entire buffer. Never allow a later
     // non-vibrato edit to bypass a protected pending frame.
     const guarded = this.vibrato && !this.force;
-    const gap = guarded ? Math.max(500, this.interval) : this.interval;
+    const gap = Math.max(
+      this.minimumInterval,
+      this.interval,
+      guarded ? 500 : 0,
+    );
     const wait =
       Math.max(
         this.last + gap,
