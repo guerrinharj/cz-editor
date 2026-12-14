@@ -1,9 +1,25 @@
 import { useEffect, useState } from "react";
-import { monitor, startInput, stopInput, useInput } from "../lib/audio/input";
+import {
+  monitor,
+  startInput,
+  disconnectInput,
+  selectMono,
+  useInput,
+} from "../lib/audio/input";
 import { HardwareButton, HardwareLabel } from "./Hardware";
 
 export function AudioInput() {
-  const { pending, analyser, device, monitoring, level, error } = useInput();
+  const {
+    awaitingGesture,
+    channels,
+    mono,
+    pending,
+    analyser,
+    device,
+    monitoring,
+    level,
+    error,
+  } = useInput();
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   useEffect(() => {
     const media = navigator.mediaDevices;
@@ -27,7 +43,8 @@ export function AudioInput() {
       <p>
         Connect CZ audio out to your interface’s line input. Allow microphone
         access to see devices and the waveform. Use headphones before enabling
-        Monitor.
+        Monitor. Select the interface channel carrying the CZ to hear it in both
+        ears.
       </p>
       <div className="tools">
         <HardwareLabel>
@@ -43,6 +60,9 @@ export function AudioInput() {
             }}
           >
             <option value="">System default</option>
+            {device && !devices.some((d) => d.deviceId === device) && (
+              <option value={device}>Saved interface</option>
+            )}
             {devices.map((d, i) => (
               <option key={d.deviceId} value={d.deviceId}>
                 {d.label || "Input " + (i + 1)}
@@ -52,7 +72,7 @@ export function AudioInput() {
         </HardwareLabel>
         <HardwareButton
           onClick={() =>
-            pending || analyser ? stopInput() : void startInput(device)
+            pending || analyser ? disconnectInput() : void startInput(device)
           }
         >
           {pending
@@ -61,6 +81,22 @@ export function AudioInput() {
               ? "Disconnect audio"
               : "Connect audio"}
         </HardwareButton>
+        {analyser && (
+          <HardwareLabel>
+            Mono channel
+            <select
+              aria-label="Mono channel"
+              value={mono}
+              onChange={(e) => selectMono(+e.target.value)}
+            >
+              {Array.from({ length: channels }, (_, i) => (
+                <option key={i} value={i}>
+                  Input {i + 1}
+                </option>
+              ))}
+            </select>
+          </HardwareLabel>
+        )}
         <HardwareButton
           disabled={!analyser}
           aria-pressed={monitoring}
@@ -81,6 +117,11 @@ export function AudioInput() {
           />
         </HardwareLabel>
       </div>
+      {awaitingGesture && (
+        <p role="status">
+          Click anywhere in the editor to resume browser audio.
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
     </>
   );

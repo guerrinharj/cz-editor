@@ -8,6 +8,7 @@ import {
   route,
   listen,
   enable,
+  disconnectMidi,
   wire,
   midi,
 } from "../store";
@@ -76,7 +77,13 @@ export function Settings() {
         to detect keys played on the CZ. Send manually to override.
       </p>
       <div className="tools">
-        <HardwareButton onClick={enable}>Connect MIDI</HardwareButton>
+        {s.midiConnected ? (
+          <HardwareButton onClick={disconnectMidi}>
+            Disconnect MIDI
+          </HardwareButton>
+        ) : (
+          <HardwareButton onClick={enable}>Connect MIDI</HardwareButton>
+        )}
         <HardwareLabel>
           Input
           <select value={s.input} onChange={(e) => listen(e.target.value)}>

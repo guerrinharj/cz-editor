@@ -348,3 +348,152 @@ test("Motion Rec replays knob changes and restores the original patch", async ({
   await expect(depth).toHaveAttribute("aria-valuenow", initial!);
   await button("■ Stop").click();
 });
+
+test("mono routes only the selected channel to both ears and remembers audio until disconnected", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.permissions, "query", {
+      value: async () => ({ state: "granted" }),
+    });
+    const original = AudioNode.prototype.connect;
+    Object.defineProperty(AudioNode.prototype, "connect", {
+      value: function (this: AudioNode, dest: AudioNode, ...args: number[]) {
+        if (this instanceof GainNode && dest === this.context.destination) {
+          const separator = this.context.createChannelSplitter(2);
+          original.call(this, separator);
+          const meters = [0, 1].map((i) => {
+            const analyser = this.context.createAnalyser();
+            separator.connect(analyser, i);
+            return analyser;
+          });
+          Object.assign(window, { meters });
+        }
+        return Reflect.apply(original, this, [dest, ...args]);
+      },
+    });
+    navigator.mediaDevices.getUserMedia = async () => {
+      const ctx = new AudioContext();
+      const out = ctx.createMediaStreamDestination(),
+        merger = ctx.createChannelMerger(2),
+        tone = ctx.createOscillator();
+      tone.connect(merger, 0, 1);
+      merger.connect(out);
+      tone.start();
+      const track = out.stream.getAudioTracks()[0];
+      Object.defineProperty(track, "getSettings", {
+        value: () => ({ channelCount: 2, deviceId: "interface-a" }),
+      });
+      Object.assign(window, { capture: out.stream });
+      return out.stream;
+    };
+  });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const channel = page.getByLabel("Mono channel");
+  const level = page.getByLabel("Monitor level", { exact: true });
+  const audible = () =>
+    page.evaluate(() =>
+      Reflect.get(window, "meters").map((meter: AnalyserNode) => {
+        const samples = new Float32Array(2048);
+        meter.getFloatTimeDomainData(samples);
+        return samples.some((s) => Math.abs(s) > 0.1);
+      }),
+    );
+  await button("Hardware").click();
+  await button("Settings").click();
+  await button("Connect audio").click();
+  await expect(level).toHaveValue("50");
+  await button("Monitor").click();
+  await expect.poll(audible).toEqual([false, false]);
+  await channel.selectOption("1");
+  await expect.poll(audible).toEqual([true, true]);
+  await level.press("ArrowRight");
+  await button("Virtual").click();
+  await button("Hardware").click();
+  await expect(channel).toHaveValue("1");
+  await expect(button("Monitor")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(audible).toEqual([true, true]);
+  await page.reload();
+  await button("Settings").click();
+  await expect(channel).toHaveValue("1");
+  await expect(level).toHaveValue("51");
+  await expect(button("Monitor")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(audible).toEqual([true, true]);
+  await button("Disconnect audio").click();
+  await button("Virtual").click();
+  await button("Hardware").click();
+  await expect(button("Connect audio")).toBeVisible();
+});
+
+test("remember MIDI routes, keep sequencing on blur, restore after unplug and reload", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.permissions, "query", {
+      value: async () => ({ state: "granted" }),
+    });
+    const input = { state: "connected", name: "CZ input", id: "input-1" };
+    const output = {
+      state: "connected",
+      name: "CZ output",
+      id: "output-1",
+      send: () => {},
+    };
+    const access = {
+      inputs: new Map([[input.id, input]]),
+      outputs: new Map([[output.id, output]]),
+      sysexEnabled: true,
+    };
+    Object.assign(window, { access, output });
+    Object.defineProperty(navigator, "requestMIDIAccess", {
+      value: async () => access,
+    });
+  });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const port = (name: string) =>
+    page.getByRole("combobox", { name, exact: true });
+  await button("Settings").click();
+  await button("Hardware").click();
+  await button("Connect MIDI").click();
+  await port("Input").selectOption("input-1");
+  await port("Output").selectOption("output-1");
+  await button("Dismiss").click();
+  await button("Sequencer").click();
+  await button("▶ Play").click();
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("blur"));
+    Object.defineProperty(document, "hidden", {
+      value: true,
+      configurable: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Reflect.deleteProperty(document, "hidden");
+  });
+  await expect(button("▶ Play")).toHaveAttribute("aria-pressed", "true");
+  await button("■ Stop").click();
+  await button("Settings").click();
+  const hotplug = (state: string) =>
+    page.evaluate((value) => {
+      Reflect.get(window, "output").state = value;
+      Reflect.get(window, "access").onstatechange();
+    }, state);
+  await hotplug("disconnected");
+  await expect(port("Output")).toHaveValue("");
+  await hotplug("connected");
+  await expect(port("Output")).toHaveValue("output-1");
+  await page.reload();
+  await button("Settings").click();
+  await expect(port("Input")).toHaveValue("input-1");
+  await expect(port("Output")).toHaveValue("output-1");
+  await expect(button("Hardware")).toHaveAttribute("aria-pressed", "true");
+  await button("Dismiss").click();
+  await button("Disconnect MIDI").click();
+  await page.reload();
+  await button("Settings").click();
+  await expect(button("Connect MIDI")).toBeVisible();
+  await expect(port("Output")).toHaveValue("");
+});

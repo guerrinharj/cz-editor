@@ -113,8 +113,9 @@ export const Instrument = memo(function Instrument() {
       playing.release();
       panic();
     };
+    const releaseLocal = () => playing.release();
     const visibility = () => {
-      if (document.hidden) stop();
+      if (document.hidden) releaseLocal();
     };
     const release = (e: PointerEvent) => movePointer(e.pointerId);
     const stopOnTab = useUI.subscribe((s, prev) => {
@@ -125,7 +126,7 @@ export const Instrument = memo(function Instrument() {
     });
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
-    window.addEventListener("blur", stop);
+    window.addEventListener("blur", releaseLocal);
     window.addEventListener("pagehide", stop);
     window.addEventListener("pointerup", release, true);
     window.addEventListener("pointercancel", release, true);
@@ -136,7 +137,7 @@ export const Instrument = memo(function Instrument() {
       playing.release();
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
-      window.removeEventListener("blur", stop);
+      window.removeEventListener("blur", releaseLocal);
       window.removeEventListener("pagehide", stop);
       window.removeEventListener("pointerup", release, true);
       window.removeEventListener("pointercancel", release, true);

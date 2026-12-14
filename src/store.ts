@@ -1,5 +1,16 @@
+import {
+  granted,
+  remember,
+  remembered,
+  numberSetting,
+} from "./lib/connections";
 import type { MotionMode } from "./lib/midi/transport";
-import { coverGap, resetBridge, stopInput } from "./lib/audio/input";
+import {
+  coverGap,
+  resetBridge,
+  stopInput,
+  restoreInput,
+} from "./lib/audio/input";
 import { create } from "zustand";
 import {
   defaults,
@@ -39,6 +50,7 @@ export const useMidi = create(() => ({
   reference: 440,
   outputs: [] as MIDIOutput[],
   inputs: [] as MIDIInput[],
+  midiConnected: false,
   input: "",
   output: "",
   channel: 0,
@@ -95,10 +107,12 @@ export function source(isVirtual: boolean) {
     if (s.virtual) virtual.dispose();
     else wire.dispose();
     midi({ virtual: isVirtual });
-    route(s.output, s.channel);
+    remember("hardware", Number(!isVirtual));
+    route(s.output, s.channel, false);
     if (!isVirtual) send();
   }
   if (isVirtual) void virtual.initialize();
+  else void restoreInput();
 }
 usePatch.subscribe((s, prev) => {
   const patch = s.moving ?? s.tone.patch;
@@ -428,7 +442,11 @@ export async function persist(tones?: Tone[]) {
     });
   }
 }
-export function route(output: string, channel: number) {
+export function route(output: string, channel: number, save = true) {
+  if (save) {
+    remember("channel", channel);
+    if (output !== useMidi.getState().output) remember("output", output);
+  }
   const device = useMidi.getState().outputs.find((p) => p.id === output);
   cancelRead();
   sequencer.stop();
@@ -440,10 +458,11 @@ export function route(output: string, channel: number) {
   midi({ output: device?.id ?? "", channel });
 }
 let listening: MIDIInput | undefined;
-export function listen(id: string) {
+export function listen(id: string, save = true) {
+  if (save) remember("input", id);
   if (useMidi.getState().virtual) {
     panic();
-    if (id) void virtual.initialize();
+    if (id && save) void virtual.initialize();
   }
   inputPedal = false;
   inputNotes.clear();
@@ -457,25 +476,68 @@ export function listen(id: string) {
     };
   midi({ input: listening?.id ?? "", external: [] });
 }
-export async function enable() {
-  try {
-    await connect((a) => {
-      const outputs = Array.from(a.outputs.values()).filter(
-          (p) => p.state === "connected",
-        ),
-        inputs = Array.from(a.inputs.values()).filter(
-          (p) => p.state === "connected",
-        );
-      const s = useMidi.getState();
-      midi({ outputs, inputs });
-      if (s.output && !outputs.some((p) => p.id === s.output)) {
-        if (s.virtual) midi({ output: "" });
-        else route("", s.channel);
-        report("Error · MIDI disconnected");
-      }
-      if (listening && !inputs.includes(listening)) listen("");
-    });
-  } catch (e) {
-    report("Error · " + String(e));
+let connected: MIDIAccess | undefined;
+let connecting: Promise<void> | undefined;
+function refreshPorts(access: MIDIAccess) {
+  const outputs = Array.from(access.outputs.values()).filter(
+    (p) => p.state === "connected",
+  );
+  const inputs = Array.from(access.inputs.values()).filter(
+    (p) => p.state === "connected",
+  );
+  const s = useMidi.getState();
+  midi({ outputs, inputs });
+  const output = outputs.find(
+    (p) => p.id === (s.output || remembered("output")),
+  );
+  if (s.output && !output) report("Error · MIDI disconnected");
+  if (
+    (output?.id ?? "") !== s.output ||
+    (!s.virtual && wire.output !== output)
+  ) {
+    if (s.virtual) midi({ output: output?.id ?? "" });
+    else route(output?.id ?? "", s.channel, false);
   }
+  const input = inputs.find((p) => p.id === (s.input || remembered("input")));
+  if (listening !== input) listen(input?.id ?? "", false);
+}
+export async function enable() {
+  if (connected) {
+    refreshPorts(connected);
+    return;
+  }
+  if (!connecting)
+    connecting = connect(refreshPorts)
+      .then((access) => {
+        connected = access;
+        midi({ midiConnected: true });
+        remember("midi", 1);
+      })
+      .catch((e) => report("Error · " + String(e)))
+      .finally(() => {
+        connecting = undefined;
+      });
+  await connecting;
+}
+export function disconnectMidi() {
+  if (connected) connected.onstatechange = null;
+  connected = undefined;
+  remember("midi", 0);
+  remember("output", "");
+  remember("input", "");
+  const s = useMidi.getState();
+  if (s.input) listen("", false);
+  if (s.output) route("", s.channel, false);
+  midi({ inputs: [], outputs: [], midiConnected: false });
+}
+export function restoreConnections() {
+  const channel = numberSetting("channel", 15);
+  const hardware = remembered("hardware") === "1";
+  midi({ channel, virtual: !hardware });
+  wire.channel = channel;
+  if (hardware) void restoreInput();
+  if (remembered("midi") === "1")
+    void granted("midi").then((ok) => {
+      if (ok) void enable();
+    });
 }

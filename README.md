@@ -22,7 +22,7 @@ Para executar a partir do código-fonte, consulte [Desenvolvimento](#desenvolvim
 | **Virtual** | Saída de áudio do navegador | O AudioWorklet recebe as edições em tempo real. A saída MIDI fica desvinculada, mesmo que uma porta esteja selecionada. |
 | **Hardware** | Saída do CZ-101 ou Monitor no navegador | O sintetizador virtual é encerrado. O editor envia notas por MIDI e o patch por SysEx ao buffer temporário do instrumento. |
 
-A troca é manual. Conectar um cabo não muda o motor. Ao trocar, o editor mantém o patch, interrompe a sequência, libera as notas e centraliza o pitch bend. Durante a primeira inicialização do áudio, apenas as notas ainda pressionadas ou retidas serão tocadas quando o processador estiver pronto.
+O editor lembra a última fonte neste navegador. Conectar um cabo não muda o motor. Ao trocar, o editor mantém o patch, interrompe a sequência, libera as notas e centraliza o pitch bend. Durante a primeira inicialização do áudio, apenas as notas ainda pressionadas ou retidas serão tocadas quando o processador estiver pronto.
 
 > **Antes de ler um timbre do CZ**, selecione **Hardware** antes de configurar a saída MIDI. Se a saída já estiver selecionada e **Live Send** estiver ligado, mudar para Hardware envia o patch aberto ao buffer temporário do Casio. Isso pode substituir o som que você pretendia ler.
 
@@ -51,7 +51,9 @@ Quando o LCD mostra **EDIT**, selecione novamente a memória no menu para recupe
 
 ### Ouvir o CZ no navegador
 
-Ligue a saída de áudio do CZ à entrada de linha da interface. Em **Hardware → Settings → CZ audio input**, clique em **Connect audio**, permita o acesso ao microfone e selecione a interface em **Audio device**. O osciloscópio mostra **CZ · IN**. Use fones e ative **Monitor** para ouvir. Ajuste **Monitor level** aos poucos. A troca de dispositivo desliga a escuta. **Disconnect audio** ou a volta para **Virtual** encerra a captura. O áudio fica no navegador.
+Ligue a saída de áudio do CZ à entrada de linha da interface. Em **Hardware → Settings → CZ audio input**, clique em **Connect audio**, permita o acesso ao microfone e selecione a interface em **Audio device**. O osciloscópio mostra **CZ · IN**. Use fones e ative **Monitor** para ouvir. Em **Mono channel**, selecione a entrada de linha usada pelo CZ. O canal escolhido alimenta os dois lados da saída, o osciloscópio e o Seamless Motion. A lista mostra os canais que o navegador disponibiliza. **Monitor level** começa em 50% e guarda os ajustes. A troca de dispositivo desliga a escuta.
+
+O editor guarda as escolhas de conexão neste navegador. **Virtual** encerra a captura e voltar a **Hardware** reabre a interface selecionada. **Disconnect audio** cancela a reconexão automática. Após recarregar, o editor verifica as permissões antes de restaurar as conexões. Se necessário, clique no editor para liberar o áudio ou reconecte para renovar a permissão. O áudio fica no navegador.
 
 Para acompanhar as teclas, selecione também a entrada MIDI e o canal do instrumento. As teclas na faixa exibida acompanham os acordes e a oitava selecionada.
 
@@ -60,7 +62,7 @@ Para acompanhar as teclas, selecione também a entrada MIDI e o canal do instrum
 1. Ligue **MIDI OUT da interface → MIDI IN do CZ** para enviar notas e patches.
 2. Ligue **MIDI OUT do CZ → MIDI IN da interface** para ler timbres, acompanhar as teclas físicas e gravar passos. A leitura SysEx exige os dois sentidos.
 3. Selecione **Hardware**. Abra **Settings → Connect MIDI**, permita SysEx e escolha explicitamente **Input**, **Output** e **CH**. Para leitura, use **CH 1**. Para tocar e enviar, use o canal do instrumento entre 1 e 16.
-4. Confira o nome da saída no aviso. Em Virtual, **Switch to Hardware** permite mudar de modo. **Dismiss** fecha o aviso. A indicação MIDI OUT confirma a seleção da porta. O monitor RX/TX mostra mensagens recebidas e envios agendados, sem confirmar que o CZ aplicou o patch.
+4. O editor restaura as portas pelo identificador e lembra o canal. **Disconnect MIDI** desativa a reconexão e limpa as portas selecionadas. Confira o nome da saída no aviso. Em Virtual, **Switch to Hardware** permite mudar de modo. **Dismiss** fecha o aviso. A indicação MIDI OUT confirma a seleção da porta. O monitor RX/TX mostra mensagens recebidas e envios agendados, sem confirmar que o CZ aplicou o patch.
 5. Use **Test C** e escute a saída do Casio. Para transmitir o patch aberto depois de selecionar a porta em Hardware, pressione **Send**.
 
 **Memory Protect** é uma chave física no painel traseiro. O aplicativo não lê nem altera sua posição. Para a configuração de leitura descrita abaixo, use **OFF** e retorne a **ON** ao terminar. O único destino de escrita do editor é o buffer temporário `0x60`.
@@ -108,7 +110,7 @@ O [modelo 3D](public/models/casio_cz101.glb) permanece acima das abas. Suas 49 t
 | Fader do modelo | Ajusta proporcionalmente os níveis DCA das duas linhas e altera o patch. Undo reverte o gesto. O volume analógico do CZ continua sob controle físico. |
 | **Panic** | Interrompe a sequência e libera as notas. Em Hardware envia Note Off das notas registradas, CC123 e bend centralizado. |
 
-A entrada MIDI anima as teclas sem eco para a saída. Em Virtual, a controladora também toca o motor local. A perda de foco e as trocas de rota liberam notas do editor. Se o cabo for desconectado antes do Note Off, a mensagem pode não chegar ao instrumento.
+A entrada MIDI anima as teclas sem eco para a saída. Em Virtual, a controladora também toca o motor local. Ao mudar de janela ou aba do navegador, o editor solta as teclas do computador e os toques de tela. A monitoração, as notas MIDI e a sequência continuam. O navegador pode limitar o ritmo em segundo plano. Se o cabo for desconectado antes do Note Off, a mensagem pode não chegar ao instrumento.
 
 ## Síntese e envelopes
 
@@ -162,7 +164,7 @@ A automação dura até recarregar a página e fica separada do patch, do histó
 3. Use **Rest** para inserir silêncio e **Tie** para prolongar o passo anterior. Ambos avançam o cursor durante a gravação.
 4. Pressione **Play**. Em Hardware, selecione uma saída MIDI. **Key transpose** usa C4, nota MIDI 60, como referência durante a reprodução.
 
-**Stop**, **Panic**, perda de foco e troca de rota interrompem a sequência. O relógio é interno, e o tráfego SysEx pode atrasar eventos MIDI. **Clear** limpa os 32 passos após confirmação. O padrão dura até recarregar a página e fica fora dos arquivos SysEx e do backup da biblioteca.
+**Stop**, **Panic**, saída da página e troca de rota interrompem a sequência. O relógio é interno, e o tráfego SysEx pode atrasar eventos MIDI. **Clear** limpa os 32 passos após confirmação. O padrão dura até recarregar a página e fica fora dos arquivos SysEx e do backup da biblioteca.
 
 ## Protocolo e compatibilidade
 

@@ -1,10 +1,10 @@
 import { useMotion } from "./lib/midi/motion";
-import { stopInput } from "./lib/audio/input";
+import { stopInput, restoreInput, resumeInput } from "./lib/audio/input";
 import { HardwareButton } from "./components/Hardware";
 import { SequencerPanel } from "./components/Sequencer";
 import "./panel.css";
 import { useEffect, useState } from "react";
-import { useUI, ui } from "./store";
+import { useUI, ui, useMidi, virtual } from "./store";
 import { Top, Library } from "./components/Library";
 import { LinePanel, Structure, Modulation } from "./components/Synthesis";
 import { EnvelopePanel } from "./components/Envelope";
@@ -15,9 +15,25 @@ import styles from "./instrument.module.css";
 export function App() {
   useEffect(() => {
     const close = () => stopInput();
+    const reconnect = () => {
+      if (!useMidi.getState().virtual) void restoreInput();
+    };
+    const resume = () => {
+      resumeInput();
+      if (useMidi.getState().virtual && useMidi.getState().input)
+        void virtual.initialize();
+    };
+    window.addEventListener("pointerdown", resume);
+    window.addEventListener("keydown", resume);
+    window.addEventListener("pageshow", reconnect);
+    navigator.mediaDevices?.addEventListener("devicechange", reconnect);
     window.addEventListener("pagehide", close);
     return () => {
       window.removeEventListener("pagehide", close);
+      window.removeEventListener("pointerdown", resume);
+      window.removeEventListener("keydown", resume);
+      window.removeEventListener("pageshow", reconnect);
+      navigator.mediaDevices?.removeEventListener("devicechange", reconnect);
       close();
     };
   }, []);
