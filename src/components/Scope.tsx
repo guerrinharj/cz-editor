@@ -96,12 +96,12 @@ export function Scope() {
       <div>
         <strong>{tone.name}</strong>
         <small>
-          {live
-            ? input
-              ? "CZ · IN"
-              : "VIRTUAL · OUT"
-            : waiting
-              ? "VIB PENDING"
+          {waiting
+            ? "VIB PENDING"
+            : live
+              ? input
+                ? "CZ · IN"
+                : "VIRTUAL · OUT"
               : "PREVIEW · TX " + tx}
         </small>
       </div>

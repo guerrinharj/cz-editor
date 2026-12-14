@@ -1,5 +1,5 @@
 import { HardwareButton, HardwarePanel } from "./Hardware";
-import { turn, usePatch, edit } from "../store";
+import { turn, usePatch, edit, useMidi, send } from "../store";
 import { WAVES, seq } from "../lib/cz101/model";
 import { HardwareKnob, HardwareSelector } from "./Controls";
 import { useState } from "react";
@@ -233,11 +233,51 @@ export function Routing() {
   );
 }
 export function Modulation() {
+  const hardware = useMidi((s) => !s.virtual);
+  const output = useMidi((s) => s.output);
+  const pending = useMidi((s) => s.vibPending);
+  const live = useMidi((s) => s.live);
+  const reading = useMidi((s) => s.reading);
+  const automated = usePatch(
+    (s) =>
+      !!s.moving &&
+      (s.moving.depth !== s.tone.patch.depth ||
+        s.moving.rate !== s.tone.patch.rate ||
+        s.moving.delay !== s.tone.patch.delay),
+  );
   const p = usePatch((s) => s.moving ?? s.tone.patch);
   return (
     <div className="mod">
       <h2>Pitch modulation · Vibrato</h2>
       <Vibrato />
+      <p>
+        {p.depth === 0
+          ? "Depth is zero. Raise Depth to hear pitch modulation."
+          : p.delay > 0
+            ? "Hold the note through Delay, or set Delay to zero."
+            : "Rate sets the vibrato speed. Depth sets the pitch range."}
+      </p>
+      {hardware && (
+        <p role="status">
+          {!output
+            ? "Select MIDI Output in Settings."
+            : automated
+              ? "Vibrato motion plays in Virtual only."
+              : pending
+                ? "VIB PENDING · Stop playback, release keys and pedal, then play a new note."
+                : !live
+                  ? "Live Send is off. Send the patch to hear edits."
+                  : "Play a new note after sending the patch."}
+          {output && !automated && (pending || !live) && (
+            <>
+              {" "}
+              <HardwareButton disabled={reading} onClick={() => send(true)}>
+                Send patch now
+              </HardwareButton>
+            </>
+          )}
+        </p>
+      )}
       <h2>Voice structure · Detune</h2>
       <Structure />
       <Routing />

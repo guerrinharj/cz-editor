@@ -1,6 +1,6 @@
 import moduleURL from "./processor.ts?worker&url";
 import type { Patch, Vibrato } from "../cz101/model";
-import { encode, frame } from "../cz101/codec";
+import { czFrame } from "../midi/czFrame";
 import { Transport } from "../midi/transport";
 import { Notes } from "./notes";
 
@@ -28,11 +28,7 @@ export interface SynthEngine {
 export class HardwareCZEngine extends Transport implements SynthEngine {
   loadPatch(p: Patch, base?: Uint8Array, force = false, vibrato = false) {
     if (this.output)
-      this.scheduler.queue(
-        frame(encode(p, base), this.channel),
-        force,
-        vibrato,
-      );
+      this.scheduler.queue(czFrame(p, base, this.channel), force, vibrato);
   }
   dispose() {
     this.route(undefined, this.channel);

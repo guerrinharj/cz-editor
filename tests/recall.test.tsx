@@ -64,7 +64,9 @@ test("hardware recall can resend the selected patch but respects Live Send off",
     expect(sent).toHaveLength(0);
     midi({ live: true });
     recall(defaults[1]);
-    expect(sent).toEqual([[...frame(raw(defaults[1]))]]);
+    const expected = raw(defaults[1]);
+    expected.set([32, 33, 0, 48, 224, 8, 5, 6, 0], 5);
+    expect(sent).toEqual([[...frame(expected)]]);
     expect(wire.scheduler.playing()).toBe(false);
   } finally {
     route("", 0);

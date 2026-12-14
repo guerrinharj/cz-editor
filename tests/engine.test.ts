@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { expect, test, vi, afterEach } from "vitest";
+import { parse, frame } from "../src/lib/cz101/codec";
 import { movePointer } from "../src/components/instrument/playing";
 import {
   virtual,
@@ -122,7 +123,9 @@ test("3D pointers, held edits, controller, sequencer and mutually exclusive outp
   source(false);
   expect(virtual.notes.size).toBe(0);
   expect(close).toHaveBeenCalled();
-  expect(sent[0]).toEqual([...before]);
+  const [payload] = parse(before);
+  payload.set([32, 33, 0, 48, 224, 8, 5, 6, 0], 5);
+  expect(sent[0]).toEqual([...frame(payload)]);
   const length = events.length;
   keyboardOn(61, "b");
   expect(events.length).toBe(length);

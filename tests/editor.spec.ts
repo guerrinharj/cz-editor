@@ -229,6 +229,29 @@ test("Virtual audio reaches Web Audio without MIDI and stops on Hardware", async
       }),
     )
     .toBeGreaterThan(0.005);
+  // Measure successive periods at the actual worklet output, without retriggering.
+  const pitch = () =>
+    page.evaluate(() => {
+      const meter = Reflect.get(window, "meter") as AnalyserNode;
+      const data = new Float32Array(meter.fftSize);
+      meter.getFloatTimeDomainData(data);
+      const crossings: number[] = [];
+      for (let i = 1; i < data.length; i++)
+        if (data[i - 1] < 0 && data[i] >= 0)
+          crossings.push(i - data[i] / (data[i] - data[i - 1]));
+      return (
+        (meter.context.sampleRate * (crossings.length - 1)) /
+        (crossings.at(-1)! - crossings[0])
+      );
+    });
+  await expect.poll(pitch).toBeCloseTo(131, 0);
+  await page.getByRole("spinbutton", { name: "rate", exact: true }).fill("52");
+  await page.getByRole("spinbutton", { name: "depth", exact: true }).fill("80");
+  await expect
+    .poll(async () => Math.abs((await pitch()) - 131))
+    .toBeGreaterThan(6);
+  await page.getByRole("spinbutton", { name: "depth", exact: true }).fill("0");
+  await expect.poll(pitch).toBeCloseTo(131, 0);
   await page.getByRole("button", { name: "Hardware", exact: true }).click();
   await expect
     .poll(() =>

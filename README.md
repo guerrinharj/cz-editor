@@ -92,6 +92,8 @@ Uma voz sustentada pode ignorar a troca de timbre. Em **Hardware → Settings**,
 
 Os dois últimos modos ativam **Retrigger** e adotam um intervalo mínimo de 250 ms entre atualizações. Ligue **Live Send** para acompanhar o Motion Rec. A transição depende do áudio disponível antes do envio, da latência da interface e do ataque do novo som. Teste com notas longas e ajuste o crossfade. O efeito só aparece na saída do navegador.
 
+Para testar **Pitch modulation** em **Modulation**, use Delay 0, Rate 52 e Depth 40. Com Depth em zero, o vibrato fica inaudível. No Hardware, toque uma nova nota após o envio. Na transmissão MIDI, o editor envia os valores calculados de Delay, Rate e Depth com o byte menos significativo primeiro, conforme os dados do RHODES e a [implementação do Edisyn](https://github.com/eclab/edisyn/blob/master/edisyn/synth/casiocz/CasioCZ.java#L1183-L1205). Essa adaptação preserva o formato de arquivos v6.
+
 **VIB PENDING** indica que o patch inteiro está aguardando envio. Para reduzir cortes ao editar o vibrato, o editor espera o fim do gesto, 180 ms desde a última alteração, a parada do sequenciador e a liberação das notas e do pedal CC64 detectados. Também respeita pelo menos 500 ms desde o último envio e desde a última liberação. Alterações posteriores entram no mesmo patch pendente.
 
 Se o aviso persistir, solte as notas retidas por **Hold** e o pedal. Selecione MIDI IN para o editor acompanhar o teclado físico. **Send** manual ignora a espera por silêncio. Caudas de release longas ainda podem sofrer cortes.
