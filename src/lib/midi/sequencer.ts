@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { Motion } from "./motion";
 import type { Transport } from "./transport";
 export type Step = {
   notes: number[];
@@ -42,6 +43,7 @@ export class Sequencer {
   private deadline = 0;
   constructor(
     private wire: Pick<Transport, "on" | "off"> & { readonly output: unknown },
+    private motion?: Motion,
   ) {}
   input(note: number, velocity: number, id: string) {
     const s = state();
@@ -81,6 +83,7 @@ export class Sequencer {
     this.release();
     this.resetKeys();
     set({ head: -1, record: false });
+    this.motion?.stop();
   }
   record() {
     const armed = state().record;
@@ -99,6 +102,7 @@ export class Sequencer {
       step = s.steps[i],
       ms = 60000 / s.bpm / s.division;
     set({ head: i });
+    this.motion?.tick(i, this.deadline, ms);
     if (!step.tie) {
       this.release();
       this.sounding = step.notes

@@ -1,3 +1,5 @@
+import { useMotion } from "./lib/midi/motion";
+import { stopInput } from "./lib/audio/input";
 import { HardwareButton } from "./components/Hardware";
 import { SequencerPanel } from "./components/Sequencer";
 import "./panel.css";
@@ -11,6 +13,15 @@ import { Instrument } from "./components/instrument/Instrument";
 import { Keyboard } from "./components/Keyboard";
 import styles from "./instrument.module.css";
 export function App() {
+  useEffect(() => {
+    const close = () => stopInput();
+    window.addEventListener("pagehide", close);
+    return () => {
+      window.removeEventListener("pagehide", close);
+      close();
+    };
+  }, []);
+  const recording = useMotion((s) => s.recording);
   const [line, setLine] = useState(0);
   const { tab, native, notice } = useUI(),
     large = tab === "Envelopes";
@@ -36,10 +47,12 @@ export function App() {
         ].map((x) => (
           <HardwareButton
             key={x}
+            aria-label={x}
+            className={x === "Sequencer" && recording ? "motionRec" : ""}
             aria-pressed={tab === x}
             onClick={() => ui({ tab: x })}
           >
-            {x}
+            {x === "Sequencer" && recording ? "● Seq Rec" : x}
           </HardwareButton>
         ))}
         <div>

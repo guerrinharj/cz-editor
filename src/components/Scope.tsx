@@ -1,3 +1,4 @@
+import { useInput } from "../lib/audio/input";
 import { HardwareLCD } from "./Hardware";
 import { useEffect, useRef, useState, useMemo, type PointerEvent } from "react";
 import { virtual, usePatch, useMidi, edit, begin, finish } from "../store";
@@ -7,16 +8,18 @@ import { analogParams, nativeAnalog } from "../lib/cz101/analog";
 
 export function Scope() {
   const tone = usePatch((s) => s.tone),
-    p = tone.patch;
+    p = usePatch((s) => s.moving ?? s.tone.patch);
+  const input = useInput((s) => s.analyser);
   const active = useMidi((s) => s.virtual && s.local.length > 0);
   const [live, setLive] = useState(false);
   const trace = useRef<SVGPathElement>(null);
   const path = useMemo(() => (live ? "" : scopePath(p)), [p, live]);
   useEffect(() => {
-    if (!active && !live) return;
+    if (!input && !active && !live) return;
     const samples = new Float32Array(2048);
     const timer = setInterval(() => {
-      if (!useMidi.getState().virtual || !virtual.waveform(samples)) {
+      if (input) input.getFloatTimeDomainData(samples);
+      else if (!useMidi.getState().virtual || !virtual.waveform(samples)) {
         setLive(false);
         return;
       }
@@ -33,7 +36,7 @@ export function Scope() {
         )
           start = i;
       }
-      if (!active && peak < 0.00001) {
+      if (!input && !active && peak < 0.00001) {
         setLive(false);
         return;
       }
@@ -52,7 +55,7 @@ export function Scope() {
       trace.current?.setAttribute("d", d);
     }, 40);
     return () => clearInterval(timer);
-  }, [active, live]);
+  }, [active, live, input]);
   const tx = useMidi((s) => s.tx),
     waiting = useMidi((s) => s.vibPending);
   const [tool, choose] = useState("Vibrato");
@@ -97,7 +100,9 @@ export function Scope() {
         <strong>{tone.name}</strong>
         <small>
           {live
-            ? "VIRTUAL · OUT"
+            ? input
+              ? "CZ · IN"
+              : "VIRTUAL · OUT"
             : waiting
               ? "VIB PENDING"
               : "PREVIEW · TX " + tx}
@@ -120,7 +125,12 @@ export function Scope() {
         onLostPointerCapture={finish}
       >
         <title>
-          {live ? "Virtual audio" : "Estimated single note"} · {hint}
+          {live
+            ? input
+              ? "CZ audio input"
+              : "Virtual audio"
+            : "Estimated single note"}{" "}
+          · {hint}
         </title>
         <path d="M0 50H960" stroke="var(--lcd-ink)" strokeDasharray="4 6" />
         <path

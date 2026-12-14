@@ -20,7 +20,7 @@ Para executar a partir do código-fonte, consulte [Desenvolvimento](#desenvolvim
 | Modo | Onde ouvir | Como o patch é aplicado |
 | --- | --- | --- |
 | **Virtual** | Saída de áudio do navegador | O AudioWorklet recebe as edições em tempo real. A saída MIDI fica desvinculada, mesmo que uma porta esteja selecionada. |
-| **Hardware** | Fones ou saída de áudio do CZ-101 | O áudio local é encerrado. O editor envia notas por MIDI e o patch por SysEx ao buffer temporário do instrumento. |
+| **Hardware** | Saída do CZ-101 ou Monitor no navegador | O sintetizador virtual é encerrado. O editor envia notas por MIDI e o patch por SysEx ao buffer temporário do instrumento. |
 
 A troca é manual. Conectar um cabo não muda o motor. Ao trocar, o editor mantém o patch, interrompe a sequência, libera as notas e centraliza o pitch bend. Durante a primeira inicialização do áudio, apenas as notas ainda pressionadas ou retidas serão tocadas quando o processador estiver pronto.
 
@@ -48,6 +48,12 @@ Quando o LCD mostra **EDIT**, selecione novamente a memória no menu para recupe
 **Faça um backup antes de limpar os dados do navegador, trocar de perfil ou mudar de domínio.** Cada origem mantém sua própria biblioteca. Se o IndexedDB falhar, o editor avisa que os dados estão disponíveis apenas na sessão. Salvar na biblioteca não grava uma memória permanente do sintetizador.
 
 ## MIDI e Hardware
+
+### Ouvir o CZ no navegador
+
+Ligue a saída de áudio do CZ à entrada de linha da interface. Em **Hardware → Settings → CZ audio input**, clique em **Connect audio**, permita o acesso ao microfone e selecione a interface em **Audio device**. O osciloscópio mostra **CZ · IN**. Use fones e ative **Monitor** para ouvir. Ajuste **Monitor level** aos poucos. A troca de dispositivo desliga a escuta. **Disconnect audio** ou a volta para **Virtual** encerra a captura. O áudio fica no navegador.
+
+Para acompanhar as teclas, selecione também a entrada MIDI e o canal do instrumento. As teclas na faixa exibida acompanham os acordes e a oitava selecionada.
 
 ### Conectar o CZ-101
 
@@ -125,7 +131,7 @@ Em uma nota virtual sustentada, o estágio em curso acompanha as mudanças de n�
 
 ### Visor de onda
 
-Durante a execução virtual, **Virtual · Out** mostra a saída mono do motor, inclusive acordes, com escala visual automática. Em repouso e em Hardware, **Preview** desenha uma nota estimada com envelopes, detune, vibrato e modulação. MIDI não transporta o áudio do CZ.
+Durante a execução virtual, **Virtual · Out** mostra a saída mono do motor, inclusive acordes, com escala visual automática. Em repouso e em Hardware sem captura, **Preview** desenha uma nota estimada com envelopes, detune, vibrato e modulação. MIDI não transporta o áudio do CZ.
 
 Arraste diretamente no visor para editar o controle selecionado.
 
@@ -138,6 +144,10 @@ Arraste diretamente no visor para editar o controle selecionado.
 Envelopes DCW complexos permanecem protegidos até a edição em Native ou a conversão explícita.
 
 ## Sequenciador
+
+**Motion Rec** inicia o loop e abre a síntese. Mova os knobs, volte ao sequenciador e pressione **Stop**. **Play** repete os movimentos no andamento escolhido. Para ouvir sem sair do loop, desative **Motion Rec**. Cada botão com × remove a automação de um controle. **Clear motion** mantém as notas. Uma nova gravação substitui apenas os controles que você mover.
+
+A automação dura até recarregar a página e fica separada do patch, do histórico e dos arquivos SysEx. Em Hardware, a reprodução depende de **Live Send** e do intervalo MIDI. A automação de vibrato só é audível em Virtual.
 
 1. Em **Sequencer**, ajuste **Length** de 1 a 32 passos, **BPM** de 30 a 240 e **Rate** para escolher a subdivisão, inclusive tercinas.
 2. Selecione um passo e edite **Note**, **Velocity** e **Gate**, ou ative **Step Rec** e toque notas ou acordes no teclado 3D, no computador ou no CZ conectado à entrada MIDI. Solte todas as teclas para avançar.

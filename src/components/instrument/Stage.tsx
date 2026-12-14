@@ -3,6 +3,8 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei/core/Gltf.js";
 import {
   CanvasTexture,
+  Mesh,
+  MeshStandardMaterial,
   OrthographicCamera,
   SRGBColorSpace,
   NoToneMapping,
@@ -59,6 +61,25 @@ function Model() {
   }, [scene]);
   const { camera, gl, size, invalidate } = useThree();
   const active = useKeys();
+  const pressed = useMemo(
+    () => new MeshStandardMaterial({ color: 0x61b2cd, emissive: 0x16415b }),
+    [],
+  );
+  useEffect(() => () => pressed.dispose(), [pressed]);
+  useLayoutEffect(() => {
+    const held: Array<() => void> = [];
+    for (const n of active) {
+      const key = parts.keys.get(n);
+      if (key instanceof Mesh) {
+        const original = key.material;
+        key.material = pressed;
+        held.push(() => {
+          key.material = original;
+        });
+      }
+    }
+    return () => held.forEach((restore) => restore());
+  }, [parts, active, pressed]);
   const bend = useMidi((s) => s.bend),
     level = usePatch((s) => amplitude(s.tone.patch));
   useLayoutEffect(() => {

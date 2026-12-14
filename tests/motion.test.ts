@@ -1,0 +1,38 @@
+import { afterEach, expect, test, vi } from "vitest";
+import { makePatch } from "../src/lib/cz101/model";
+import { Motion, useMotion } from "../src/lib/midi/motion";
+afterEach(() => {
+  vi.useRealTimers();
+  useMotion.setState({ recording: false, tracks: [] });
+});
+test("motion scales with tempo, replaces only touched tracks and cancels pending events", () => {
+  vi.useFakeTimers();
+  const base = makePatch();
+  const motion = new Motion(() => {});
+  const fine = (n: number) => motion.capture("Fine", n, (p, v) => (p.fine = v));
+  motion.tick(0, performance.now(), 160);
+  motion.arm(true);
+  fine(12);
+  motion.capture("Depth", 48, (p, v) => (p.depth = v));
+  vi.advanceTimersByTime(80);
+  fine(31);
+  motion.stop();
+  expect(motion.patch(base)).toBeUndefined();
+  motion.tick(0, performance.now(), 320);
+  expect(motion.patch(base)).toMatchObject({ fine: 12, depth: 48 });
+  vi.advanceTimersByTime(159);
+  expect(motion.patch(base)?.fine).toBe(12);
+  vi.advanceTimersByTime(1);
+  expect(motion.patch(base)?.fine).toBe(31);
+  motion.tick(0, performance.now(), 320);
+  motion.arm(true);
+  fine(4);
+  vi.advanceTimersByTime(180);
+  expect(motion.patch(base)).toMatchObject({ fine: 4, depth: 48 });
+  motion.clear("Fine");
+  expect(motion.patch(base)).toMatchObject({ fine: base.fine, depth: 48 });
+  expect(base).toEqual(makePatch());
+  motion.clear();
+  expect(motion.patch(base)).toBeUndefined();
+  motion.stop();
+});

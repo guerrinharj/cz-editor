@@ -11,6 +11,7 @@ import {
   wire,
   midi,
 } from "../store";
+import { AudioInput } from "./AudioInput";
 import { Channel } from "./Keyboard";
 export function Settings() {
   const s = useMidi();
@@ -37,6 +38,7 @@ export function Settings() {
           For MIDI input, press Virtual to enable browser audio.
         </div>
       )}
+      {!s.virtual && <AudioInput />}
       <h2>MIDI / SysEx</h2>
       <p>
         Hardware only · VIB PENDING · Vibrato sends wait for gesture end,

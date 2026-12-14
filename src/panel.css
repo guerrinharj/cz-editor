@@ -1345,3 +1345,7 @@ header {
 .midiNotice .tools {
   margin-top: 10px;
 }
+nav .cap.motionRec {
+  color: #fff;
+  background: #a02f21;
+}

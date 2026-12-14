@@ -1,5 +1,5 @@
 import { HardwareButton, HardwarePanel } from "./Hardware";
-import { usePatch, edit } from "../store";
+import { turn, usePatch, edit } from "../store";
 import { WAVES, seq } from "../lib/cz101/model";
 import { HardwareKnob, HardwareSelector } from "./Controls";
 import { useState } from "react";
@@ -76,8 +76,8 @@ export function Wave({ n, b = 0 }: { n: number; b?: number }) {
   );
 }
 export function LinePanel({ i }: { i: number }) {
-  const q = usePatch((s) => s.tone.patch.lines[i]),
-    mode = usePatch((s) => s.tone.patch.mode),
+  const q = usePatch((s) => (s.moving ?? s.tone.patch).lines[i]),
+    mode = usePatch((s) => (s.moving ?? s.tone.patch).mode),
     active = i ? mode === 1 || mode === 3 : mode !== 1;
   return (
     <HardwarePanel>
@@ -140,7 +140,13 @@ export function LinePanel({ i }: { i: number }) {
             label={k.slice(0, 3) + " KF"}
             value={q[k]}
             max={9}
-            set={(n) => edit((p) => (p.lines[i][k] = n))}
+            set={(n) =>
+              turn(
+                "Line " + (i + 1) + " · " + k,
+                n,
+                (p, v) => (p.lines[i][k] = v),
+              )
+            }
           />
         ))}
       </div>
@@ -148,7 +154,7 @@ export function LinePanel({ i }: { i: number }) {
   );
 }
 export function Structure() {
-  const p = usePatch((s) => s.tone.patch);
+  const p = usePatch((s) => s.moving ?? s.tone.patch);
   return (
     <div className="structure">
       <h2>Line select / Detune</h2>
@@ -179,7 +185,7 @@ export function Structure() {
             label={["Oct", "Note", "Fine"][j]}
             value={p[k]}
             max={[3, 11, 60][j]}
-            set={(v) => edit((t) => (t[k] = v))}
+            set={(v) => turn(k, v, (t, n) => (t[k] = n))}
           />
         ))}
       </div>
@@ -187,7 +193,7 @@ export function Structure() {
   );
 }
 export function Vibrato() {
-  const p = usePatch((s) => s.tone.patch);
+  const p = usePatch((s) => s.moving ?? s.tone.patch);
   return (
     <div className="row vibrato">
       <HardwareSelector
@@ -201,14 +207,14 @@ export function Vibrato() {
           key={k}
           label={k}
           value={p[k]}
-          set={(v) => edit((t) => (t[k] = v))}
+          set={(v) => turn(k, v, (t, n) => (t[k] = n))}
         />
       ))}
     </div>
   );
 }
 export function Routing() {
-  const p = usePatch((s) => s.tone.patch);
+  const p = usePatch((s) => s.moving ?? s.tone.patch);
   return (
     <div className="routing">
       <HardwareSelector
@@ -227,7 +233,7 @@ export function Routing() {
   );
 }
 export function Modulation() {
-  const p = usePatch((s) => s.tone.patch);
+  const p = usePatch((s) => s.moving ?? s.tone.patch);
   return (
     <div className="mod">
       <h2>Pitch modulation · Vibrato</h2>

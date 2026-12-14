@@ -240,3 +240,106 @@ test("Virtual audio reaches Web Audio without MIDI and stops on Hardware", async
     .toBe("closed");
   await page.keyboard.up("a");
 });
+
+test("CZ input shows a waveform, monitors only on demand and closes on Virtual", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const ctx = new AudioContext();
+      const out = ctx.createMediaStreamDestination();
+      const tone = ctx.createOscillator();
+      tone.connect(out);
+      tone.start();
+      Object.assign(window, { capture: out.stream });
+      return out.stream;
+    };
+  });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Settings").click();
+  await button("Hardware").click();
+  await button("Connect audio").click();
+  await expect(page.getByText("CZ · IN", { exact: true })).toBeVisible();
+  await expect(button("Monitor")).toHaveAttribute("aria-pressed", "false");
+  await button("Monitor").click();
+  await button("Synthesis").click();
+  await button("Settings").click();
+  await expect(button("Monitor")).toHaveAttribute("aria-pressed", "true");
+  await button("Virtual").click();
+  expect(await page.evaluate(() => Reflect.get(window, "capture").active)).toBe(
+    false,
+  );
+});
+
+test("incoming MIDI follows displayed octave and releases chords", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "WebGL2RenderingContext", {
+      value: undefined,
+    });
+    const port = {
+      id: "in",
+      name: "Keys",
+      state: "connected",
+      onmidimessage: null,
+    };
+    Object.assign(window, { port });
+    Object.defineProperty(navigator, "requestMIDIAccess", {
+      value: async () => ({
+        sysexEnabled: true,
+        inputs: new Map([["in", port]]),
+        outputs: new Map(),
+      }),
+    });
+  });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Settings").click();
+  await button("Hardware").click();
+  await button("Connect MIDI").click();
+  await page
+    .getByRole("combobox", { name: "Input", exact: true })
+    .selectOption("in");
+  await button("+").click();
+  const send = (...data: number[]) =>
+    page.evaluate(
+      (d) =>
+        Reflect.get(window, "port").onmidimessage({ data: new Uint8Array(d) }),
+      data,
+    );
+  await send(144, 60, 95);
+  await send(144, 64, 80);
+  await expect(button("MIDI note 60")).toHaveClass(/playing/);
+  await expect(button("MIDI note 64")).toHaveClass(/playing/);
+  await send(144, 60, 0);
+  await expect(button("MIDI note 60")).not.toHaveClass(/playing/);
+  await send(128, 64, 0);
+  await expect(page.locator(".piano .playing")).toHaveCount(0);
+});
+
+test("Motion Rec replays knob changes and restores the original patch", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const depth = page.getByRole("slider", { name: "depth", exact: true });
+  const initial = await depth.getAttribute("aria-valuenow");
+  const target = initial === "99" ? "0" : "99";
+  await button("Sequencer").click();
+  await button("● Motion Rec").click();
+  await depth.press(target === "99" ? "End" : "Home");
+  await expect(depth).toHaveAttribute("aria-valuenow", target);
+  await button("Sequencer").click();
+  await button("■ Stop").click();
+  await expect(depth).toHaveAttribute("aria-valuenow", initial!);
+  await button("▶ Play").click();
+  await expect(depth).toHaveAttribute("aria-valuenow", target);
+  await button("Remove motion depth").click();
+  await expect(depth).toHaveAttribute("aria-valuenow", initial!);
+  await button("■ Stop").click();
+});

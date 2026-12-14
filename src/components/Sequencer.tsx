@@ -1,6 +1,7 @@
 import { HardwareSlider, HardwareButton, HardwareLabel } from "./Hardware";
 import { useSeq, write, empty } from "../lib/midi/sequencer";
-import { sequencer, useMidi, ui } from "../store";
+import { useMotion } from "../lib/midi/motion";
+import { motion, sequencer, useMidi, ui } from "../store";
 import { seq } from "../lib/cz101/model";
 const names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
 function pitch(n: number) {
@@ -8,8 +9,10 @@ function pitch(n: number) {
 }
 const set = useSeq.setState;
 export function SequencerPanel() {
+  const { recording, tracks } = useMotion();
   const s = useSeq(),
     step = s.steps[s.cursor];
+  const isVirtual = useMidi((m) => m.virtual);
   const output = useMidi((m) => m.virtual || m.output),
     input = useMidi((m) => m.input);
   return (
@@ -24,6 +27,21 @@ export function SequencerPanel() {
           onClick={() => sequencer.record()}
         >
           ● Step Rec
+        </HardwareButton>
+        <HardwareButton
+          disabled={!output}
+          aria-pressed={recording}
+          onClick={() => {
+            if (recording) {
+              motion.arm(false);
+              return;
+            }
+            if (s.head < 0) sequencer.play();
+            motion.arm(true);
+            ui({ tab: "Synthesis" });
+          }}
+        >
+          ● Motion Rec
         </HardwareButton>
         <HardwareButton
           disabled={!output}
@@ -80,6 +98,33 @@ export function SequencerPanel() {
           {input ? "MIDI IN ●" : "Set MIDI I/O"}
         </HardwareButton>
       </div>
+      <div className="tools">
+        <strong>Motion · {tracks.length}</strong>
+        {tracks.map((id) => (
+          <HardwareButton
+            key={id}
+            aria-label={"Remove motion " + id}
+            onClick={() => motion.clear(id)}
+          >
+            {id} ×
+          </HardwareButton>
+        ))}
+        {!!tracks.length && (
+          <HardwareButton onClick={() => motion.clear()}>
+            Clear motion
+          </HardwareButton>
+        )}
+      </div>
+      <p>
+        Motion Rec starts the loop. Turn knobs, then return here and press Stop.
+        Play repeats the movements. Recording a knob again replaces its track.
+        Motion lasts until reload.
+      </p>
+      {!isVirtual && (
+        <p>
+          Hardware follows Live Send timing. Vibrato motion is Virtual only.
+        </p>
+      )}
       <div className="pattern">
         {s.steps.slice(0, s.length).map((x, i) => (
           <HardwareButton

@@ -1,3 +1,4 @@
+import { stopInput } from "./lib/audio/input";
 import { create } from "zustand";
 import {
   defaults,
@@ -6,6 +7,7 @@ import {
   MigrationError,
   type Tone,
 } from "./lib/storage";
+import { Motion } from "./lib/midi/motion";
 import { Sequencer, useSeq } from "./lib/midi/sequencer";
 import { currentSoundReply, decode, frame } from "./lib/cz101/codec";
 import { kinds, type Patch } from "./lib/cz101/model";
@@ -18,6 +20,7 @@ import { hex } from "./lib/midi/transport";
 import { connect } from "./lib/midi/connection";
 export const usePatch = create(() => ({
   tone: defaults[0],
+  moving: undefined as Patch | undefined,
   past: [] as Tone[],
   future: [] as Tone[],
 }));
@@ -74,6 +77,7 @@ export function source(isVirtual: boolean) {
   const s = useMidi.getState();
   if (s.virtual !== isVirtual) {
     sequencer.stop();
+    if (isVirtual) stopInput();
     if (s.virtual) virtual.dispose();
     else wire.dispose();
     midi({ virtual: isVirtual });
@@ -83,19 +87,40 @@ export function source(isVirtual: boolean) {
   if (isVirtual) void virtual.initialize();
 }
 usePatch.subscribe((s, prev) => {
-  if (s.tone.patch !== prev.tone.patch) virtual.loadPatch(s.tone.patch);
+  const patch = s.moving ?? s.tone.patch;
+  if (patch !== (prev.moving ?? prev.tone.patch)) virtual.loadPatch(patch);
 });
 export function pitch(value: number) {
   if (useMidi.getState().virtual || wire.output) engine().bend(value);
   midi({ bend: value });
 }
-export const sequencer = new Sequencer({
-  get output() {
-    return useMidi.getState().virtual || wire.output;
-  },
-  on: (n, id, v) => engine().on(n, id, v),
-  off: (n, id) => engine().off(n, id),
+export const motion = new Motion(() => {
+  const s = usePatch.getState();
+  const moving = motion.patch(s.tone.patch);
+  if (!moving && !s.moving) return;
+  const from = s.moving ?? s.tone.patch,
+    to = moving ?? s.tone.patch;
+  if (JSON.stringify(from) === JSON.stringify(to) && moving) return;
+  usePatch.setState({ moving });
+  send();
 });
+export function turn(
+  id: string,
+  value: number,
+  apply: (p: Patch, n: number) => void,
+) {
+  if (!motion.capture(id, value, apply)) edit((p) => apply(p, value));
+}
+export const sequencer = new Sequencer(
+  {
+    get output() {
+      return useMidi.getState().virtual || wire.output;
+    },
+    on: (n, id, v) => engine().on(n, id, v),
+    off: (n, id) => engine().off(n, id),
+  },
+  motion,
+);
 const inputNotes = new Set<number>();
 let inputPedal = false;
 wire.scheduler.playing = () =>
@@ -289,8 +314,15 @@ export function send(force = false, vibrato = false) {
     wire.output &&
     (force || useMidi.getState().live)
   ) {
-    const { patch, base } = usePatch.getState().tone;
-    wire.loadPatch(patch, base, force, vibrato);
+    const {
+      tone: { patch, base },
+      moving,
+    } = usePatch.getState();
+    // The hardware scheduler defers vibrato writes while playing.
+    const audible = moving
+      ? { ...moving, rate: patch.rate, delay: patch.delay, depth: patch.depth }
+      : patch;
+    wire.loadPatch(audible, base, force, vibrato);
   }
 }
 let dragging = false,
@@ -315,6 +347,7 @@ export function change(tone: Tone, recalling = false) {
   if (s.tone === tone) return;
   usePatch.setState({
     tone,
+    moving: motion.patch(tone.patch),
     past: dragging && recorded ? s.past : [...s.past.slice(-99), s.tone],
     future: [],
   });
@@ -350,6 +383,7 @@ export function historyMove(redo = false) {
   if (!next) return;
   usePatch.setState({
     tone: next,
+    moving: motion.patch(next.patch),
     past: redo ? [...past, tone] : past.slice(0, -1),
     future: redo ? future.slice(0, -1) : [...future, tone],
   });

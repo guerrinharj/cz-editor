@@ -15,7 +15,7 @@ import {
   simplifiedParams,
   visualDuration,
 } from "../lib/cz101/analog";
-import { usePatch, useUI, edit, begin, finish } from "../store";
+import { turn, usePatch, useUI, edit, begin, finish } from "../store";
 import { HardwareKnob, HardwareSelector, NumericInput } from "./Controls";
 type Props = { env: Envelope; kind: Kind; set: (e: Envelope) => void };
 export function HardwareEnvelope({
@@ -186,7 +186,7 @@ function Native({ env, set, kind }: Props) {
 export function EnvelopePanel({ i, large }: { i: number; large: boolean }) {
   const [kind, choose] = useState<Kind>(i ? "DCA" : "DCW");
   const native = useUI((s) => s.native),
-    env = usePatch((s) => s.tone.patch.lines[i][kind]);
+    env = usePatch((s) => (s.moving ?? s.tone.patch).lines[i][kind]);
   const p = native ? null : analogParams(env, kind),
     set = (e: Envelope) => edit((t) => (t.lines[i][kind] = e));
   const fields: Partial<Record<keyof Analog, string>> = {
@@ -237,7 +237,21 @@ export function EnvelopePanel({ i, large }: { i: number; large: boolean }) {
               label={fields[k]!}
               reset={init[k]}
               value={p[k]}
-              set={(n) => set(nativeAnalog({ ...p, [k]: n }, kind))}
+              set={(n) =>
+                turn(
+                  "Line " + (i + 1) + " · " + kind + " · " + fields[k],
+                  n,
+                  (patch, value) => {
+                    const line = patch.lines[i];
+                    const params = analogParams(line[kind], kind);
+                    if (params)
+                      line[kind] = nativeAnalog(
+                        { ...params, [k]: value },
+                        kind,
+                      );
+                  },
+                )
+              }
             />
           ))}
         </div>
