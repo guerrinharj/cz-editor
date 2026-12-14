@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { render, fireEvent, within, waitFor } from "@testing-library/react";
 import { Top, Library } from "../src/components/Library";
 import { bytes, ui, usePatch } from "../src/store";
-import { library } from "../src/lib/storage";
+import { defaults, library } from "../src/lib/storage";
 test("save as copy and rename preserve original and SysEx in localStorage", async () => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
@@ -53,7 +53,7 @@ test("save as copy and rename preserve original and SysEx in localStorage", asyn
     ).toBeTruthy(),
   );
   const saved = await library();
-  expect(saved).toHaveLength(6);
+  expect(saved).toHaveLength(defaults.length + 1);
   expect(saved[0].name).toBe("Init Tone");
   expect(saved.at(-1)?.name).toBe("Órgão II");
   expect(usePatch.getState().tone.name).toBe("Órgão II");
