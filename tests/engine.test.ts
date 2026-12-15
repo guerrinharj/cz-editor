@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test, vi, afterEach } from "vitest";
-import { parse, frame } from "../src/lib/cz101/codec";
-import { movePointer } from "../src/components/instrument/playing";
+import { parse, frame } from "@cz/sysex/codec";
+import { movePointer } from "../apps/web/src/components/instrument/playing";
 import {
   virtual,
   recall,
@@ -17,10 +17,10 @@ import {
   panic,
   sequencer,
   useMidi,
-} from "../src/store";
-import { defaults } from "../src/lib/storage";
-import type { Command } from "../src/lib/audio/engines";
-import { useSeq, write } from "../src/lib/midi/sequencer";
+} from "../apps/web/src/store";
+import { defaults } from "../apps/web/src/lib/storage";
+import type { Command } from "../apps/web/src/lib/audio/engines";
+import { useSeq, write } from "../apps/web/src/lib/midi/sequencer";
 const events: Command[] = [];
 const close = vi.fn();
 function mock(ready = Promise.resolve()) {

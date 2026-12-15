@@ -37,7 +37,7 @@ assert(css.includes("." + doc.querySelector("#root>div").className));
 const asset = "/models/casio_cz101.glb";
 assert.deepEqual(
   await readFile("dist" + asset),
-  await readFile("public" + asset),
+  await readFile("apps/web/public" + asset),
 );
 assert((await readFile("dist/sw.js", "utf8")).includes(asset));
 // Deliver the UI messages to the real built processor with a mock Web Audio host.

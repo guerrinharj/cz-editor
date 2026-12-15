@@ -2,9 +2,9 @@
 import "fake-indexeddb/auto";
 import { test, expect, vi } from "vitest";
 import { render, fireEvent, act, cleanup } from "@testing-library/react";
-import { App } from "../src/App";
-import { defaults, library, raw } from "../src/lib/storage";
-import { frame } from "../src/lib/cz101/codec";
+import { App } from "../apps/web/src/App";
+import { defaults, library, raw } from "../apps/web/src/lib/storage";
+import { frame } from "@cz/sysex/codec";
 import {
   ui,
   useUI,
@@ -16,7 +16,7 @@ import {
   route,
   recall,
   wire,
-} from "../src/store";
+} from "../apps/web/src/store";
 
 test("click a reopened library patch, then restore its saved values from the LCD after editing", async () => {
   const saved = { ...defaults[3], id: "custom", name: "Meu baixo" };

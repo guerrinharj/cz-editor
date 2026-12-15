@@ -2,8 +2,11 @@
 import { test, expect } from "vitest";
 import { fireEvent, render, cleanup } from "@testing-library/react";
 import { OrthographicCamera, Object3D } from "three";
-import { controls, amplitude } from "../src/components/instrument/gestures";
-import { Instrument } from "../src/components/instrument/Instrument";
+import {
+  controls,
+  amplitude,
+} from "../apps/web/src/components/instrument/gestures";
+import { Instrument } from "../apps/web/src/components/instrument/Instrument";
 import {
   source,
   wire,
@@ -14,7 +17,7 @@ import {
   panic,
   historyMove,
   ui,
-} from "../src/store";
+} from "../apps/web/src/store";
 
 test("canvas input · multitouch, drag, pitch return, fader, undo and preset", () => {
   const messages: number[][] = [];

@@ -1,6 +1,6 @@
-import { frame, parse } from "../src/lib/cz101/codec";
-import { czFrame } from "../src/lib/midi/czFrame";
-import { defaults } from "../src/lib/patchLibrary";
+import { frame, parse } from "@cz/sysex/codec";
+import { czFrame } from "@cz/sysex/czFrame";
+import { defaults } from "@cz/presets/patchLibrary";
 import { test, expect, vi } from "vitest";
 import {
   begin,
@@ -13,7 +13,7 @@ import {
   wire,
   bytes,
   useMidi,
-} from "../src/store";
+} from "../apps/web/src/store";
 test("vibrato coalesces across pedal, release tails and new notes", () => {
   vi.useFakeTimers();
   const sent: number[][] = [];

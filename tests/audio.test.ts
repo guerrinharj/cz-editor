@@ -1,9 +1,9 @@
-import bank from "../src/data/factory-patches.json";
+import bank from "@cz/presets/factory-patches.json";
 import { expect, test } from "vitest";
-import { CZ, chipRate } from "../src/lib/audio/dsp";
-import { pd, Oscillator, speed, Stage, target } from "../src/lib/audio/phase";
-import { makePatch } from "../src/lib/cz101/model";
-import { parse, frame, encode, decode } from "../src/lib/cz101/codec";
+import { CZ, chipRate } from "@cz/synthesis/dsp";
+import { pd, Oscillator, speed, Stage, target } from "@cz/synthesis/phase";
+import { makePatch } from "@cz/cz-core/model";
+import { parse, frame, encode, decode } from "@cz/sysex/codec";
 import fixtures from "./v6.json";
 
 const hz = 48000;

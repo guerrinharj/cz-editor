@@ -1,0 +1,19 @@
+{
+  "name": "@cz/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*.tsx",
+    "./keys": "./keys.ts",
+    "./geometry": "./geometry.ts"
+  },
+  "dependencies": {
+    "@cz/cz-core": "*"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "three": "0.179.1",
+    "@react-three/fiber": "9.8.2",
+    "@react-three/drei": "10.7.9"
+  }
+}

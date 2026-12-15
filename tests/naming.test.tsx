@@ -2,9 +2,9 @@
 import "fake-indexeddb/auto";
 import { expect, test } from "vitest";
 import { render, fireEvent, within, waitFor } from "@testing-library/react";
-import { Top, Library } from "../src/components/Library";
-import { bytes, ui, usePatch } from "../src/store";
-import { defaults, library } from "../src/lib/storage";
+import { Top, Library } from "../apps/web/src/components/Library";
+import { bytes, ui, usePatch } from "../apps/web/src/store";
+import { defaults, library } from "../apps/web/src/lib/storage";
 test("save as copy and rename preserve original and SysEx in localStorage", async () => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;

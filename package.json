@@ -3,40 +3,37 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build && node offline.mjs",
+    "dev": "vite apps/web",
+    "build": "npm run build -w @cz/web",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src",
+    "lint": "eslint apps packages",
     "test": "vitest run tests/*.test.*",
     "e2e": "playwright test",
-    "format": "prettier --write src tests",
+    "format": "prettier --write apps/web/src packages tests",
     "test:local": "node tests/local.mjs",
-    "audio": "node tools/audio.mjs"
-  },
-  "dependencies": {
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "zustand": "5.1.0",
-    "three": "0.179.1",
-    "@react-three/fiber": "9.8.2",
-    "@react-three/drei": "10.7.9"
+    "audio": "node tools/audio.mjs",
+    "test:shared": "vitest run tests/shared.test.ts tests/shared-ui.test.tsx tests/adsr.test.ts tests/audio.test.ts"
   },
   "devDependencies": {
-    "vitest": "4.0.18",
-    "@testing-library/react": "16.3.0",
-    "@testing-library/dom": "10.4.1",
     "@playwright/test": "1.58.2",
-    "jsdom": "26.1.0",
-    "prettier": "3.6.2",
-    "fake-indexeddb": "6.2.4",
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/react": "16.3.0",
     "@types/node": "22.15.30",
-    "vite": "7.3.1",
-    "typescript": "5.9.3",
     "@types/react": "19.2.15",
     "@types/react-dom": "19.2.3",
-    "eslint": "9.39.3",
-    "typescript-eslint": "8.56.1",
+    "@types/three": "0.179.0",
     "esbuild": "0.27.3",
-    "@types/three": "0.179.0"
-  }
+    "eslint": "9.39.3",
+    "fake-indexeddb": "6.2.4",
+    "jsdom": "26.1.0",
+    "prettier": "3.6.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.56.1",
+    "vite": "7.3.1",
+    "vitest": "4.0.18"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
 }

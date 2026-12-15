@@ -1,0 +1,17 @@
+# First JUCE plugin
+
+1. Add apps/plugin for a local React entry and native/juce for a JUCE processor and editor. Build standalone first, then VST3 and macOS AU. Keep CMake and SDKs out of the root npm build. Bundle HTML, CSS, fonts, GLB and lazy chunks with the binary. Serve them from a local resource provider with correct MIME types. Pass the local model URL to Stage. Exclude web service worker registration and remote URLs. Test with networking disabled.
+2. Bind the shared UI to a message-thread proxy using packages/platform/protocol.ts. Request state when the editor opens. Start with one automatable parameter and a single native voice. Keep the processor alive when the editor closes. Verify note release, offline rendering, state recall and parameter changes without an open WebView.
+3. Implement a native parameter registry with stable identifiers, ranges, integer steps and normalized host conversion. Group edits into host gestures. Use the same ordering and quantization as the model and codec. Persist the versioned Session with the processor, including original bytes, edited patch, metadata, mode and separate modulation. Restore without automatically transmitting a patch. Revalidate device selection locally.
+4. Add native/dsp incrementally using the TypeScript engine as a reference. Compare envelopes, oscillators, voice allocation, sample-rate conversion, vibrato and spectra at multiple rates and block sizes. Add native/midi for device discovery, routing, Panic and the shared output budget. Exercise Hardware Mode separately.
+5. Test transport, tempo changes, loops, seeks, automation, project reload, multiple instances and device removal in each target host and format. Record actual results before advertising support.
+
+## Protocol version 1
+
+Messages carry version, type, payload and optional requestId for correlation. ToNative covers setParameter, loadPatch, sendSysEx, noteOn, noteOff, panic, setMode, setModulation and requestState. ToUI covers parameterChanged, patchReceived, transportChanged, tempoChanged, midiDeviceChanged, stateRestored and error. Use editor units on the bridge and arrays for byte data. sendSysEx permits only sendCurrent or requestCurrent. Validate versions, payload sizes, parameter ranges, byte counts, mode and routing on both sides. Reject unsupported messages with a correlated error. Publish snapshots after restoration and suppress feedback to the originating edit. The TypeScript declarations are a design contract. Runtime validation and C++ serialization remain future work.
+
+## Processing and routing
+
+Read host transport and MIDI per native processing block. Schedule with sample offsets and preallocated bounded queues. Prioritize releases and Panic on overflow. Exchange immutable state snapshots at safe boundaries. Keep WebView calls, file operations, device opening, blocking locks, allocation and JSON off the audio thread. Use a worker for physical MIDI output and a message-thread poll for display updates.
+
+Check whether each host exposes plugin MIDI output, preserves SysEx and supports the desired automation granularity. A host may filter events, restrict routes or supply incomplete transport. Offer an explicit dedicated device route when supported and prevent duplicate sends. Disable unavailable features and report the limitation. Standalone uses its own clock. No DAW or physical routing has been validated in this phase.

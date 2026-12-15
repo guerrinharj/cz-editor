@@ -1,0 +1,11 @@
+{
+  "name": "@cz/sysex",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*.ts"
+  },
+  "dependencies": {
+    "@cz/cz-core": "*"
+  }
+}

@@ -1,6 +1,6 @@
 import { test, expect, vi, afterEach } from "vitest";
-import { Bridge } from "../src/lib/audio/bridge";
-import { Transport } from "../src/lib/midi/transport";
+import { Bridge } from "@cz/synthesis/bridge";
+import { Transport } from "../apps/web/src/lib/midi/transport";
 
 afterEach(() => {
   vi.useRealTimers();

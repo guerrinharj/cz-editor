@@ -1,14 +1,14 @@
-import { useSeq, empty } from "../src/lib/midi/sequencer";
-import { sampleWave, wavePath } from "../src/lib/cz101/waveform";
-import { scopePath } from "../src/lib/cz101/scope";
+import { useSeq, empty } from "../apps/web/src/lib/midi/sequencer";
+import { sampleWave, wavePath } from "@cz/cz-core/waveform";
+import { scopePath } from "@cz/cz-core/scope";
 import assert from "node:assert/strict";
 import fixtures from "./v6.json";
-import { decode, encode, frame, parse } from "../src/lib/cz101/codec";
-import { nativeAnalog, analogParams } from "../src/lib/cz101/analog";
-import { kinds, makePatch } from "../src/lib/cz101/model";
-import { Transport } from "../src/lib/midi/transport";
-import { Scheduler } from "../src/lib/midi/scheduler";
-import { connect } from "../src/lib/midi/connection";
+import { decode, encode, frame, parse } from "@cz/sysex/codec";
+import { nativeAnalog, analogParams } from "@cz/cz-core/analog";
+import { kinds, makePatch } from "@cz/cz-core/model";
+import { Transport } from "../apps/web/src/lib/midi/transport";
+import { Scheduler } from "../apps/web/src/lib/midi/scheduler";
+import { connect } from "../apps/web/src/lib/midi/connection";
 import {
   mergeLibrary,
   userBank,
@@ -16,7 +16,7 @@ import {
   pack,
   unpack,
   raw,
-} from "../src/lib/storage";
+} from "../apps/web/src/lib/storage";
 import {
   usePatch,
   edit,
@@ -31,7 +31,7 @@ import {
   wire,
   readCurrent,
   sequencer,
-} from "../src/store";
+} from "../apps/web/src/store";
 type Test = (name: string, run: () => void | Promise<void>) => void;
 export function suite(test: Test) {
   test("sum uses aligned phases and a fixed display scale", () => {

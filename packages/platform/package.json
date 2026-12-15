@@ -1,0 +1,13 @@
+{
+  "name": "@cz/platform",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*.ts"
+  },
+  "dependencies": {
+    "@cz/cz-core": "*",
+    "@cz/presets": "*",
+    "@cz/tempo-sync": "*"
+  }
+}

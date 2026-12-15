@@ -1,0 +1,12 @@
+{
+  "name": "@cz/synthesis",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*.ts"
+  },
+  "dependencies": {
+    "@cz/cz-core": "*",
+    "@cz/sysex": "*"
+  }
+}

@@ -12,10 +12,10 @@ import {
   factoryBank,
   libraryKey,
   isFactory,
-} from "../src/lib/storage";
-import { decode, frame } from "../src/lib/cz101/codec";
+} from "../apps/web/src/lib/storage";
+import { decode, frame } from "@cz/sysex/codec";
 import fixtures from "./v6.json";
-import bank from "../src/data/factory-patches.json";
+import bank from "@cz/presets/factory-patches.json";
 
 beforeEach(() => {
   localStorage.clear();

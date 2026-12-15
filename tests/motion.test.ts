@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { makePatch } from "../src/lib/cz101/model";
-import { Motion, useMotion } from "../src/lib/midi/motion";
+import { makePatch } from "@cz/cz-core/model";
+import { Motion, useMotion } from "../apps/web/src/lib/midi/motion";
 afterEach(() => {
   vi.useRealTimers();
   useMotion.setState({ recording: false, tracks: [] });

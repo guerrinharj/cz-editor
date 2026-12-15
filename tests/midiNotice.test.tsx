@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { expect, test } from "vitest";
 import { render, fireEvent, act, cleanup } from "@testing-library/react";
-import { MidiNotice } from "../src/components/MidiNotice";
-import { midi, route, useMidi } from "../src/store";
+import { MidiNotice } from "../apps/web/src/components/MidiNotice";
+import { midi, route, useMidi } from "../apps/web/src/store";
 
 test("port selection suggests Hardware, warns on activation and resets after disconnect", () => {
   const sent: number[][] = [];
