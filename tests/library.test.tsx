@@ -7,8 +7,8 @@ import {
   cleanup,
   within,
 } from "@testing-library/react";
-import { Library } from "../src/components/Library";
-import { ui, useUI, usePatch, bytes } from "../src/store";
+import { Library } from "../apps/web/src/components/Library";
+import { ui, useUI, usePatch, bytes } from "../apps/web/src/store";
 import {
   defaults,
   library,
@@ -16,7 +16,7 @@ import {
   unpack,
   libraryKey,
   isFactory,
-} from "../src/lib/storage";
+} from "../apps/web/src/lib/storage";
 import { Blob } from "node:buffer";
 
 test("UI duplicates factory patches, exports both schemas and merges the same JSON twice", async () => {

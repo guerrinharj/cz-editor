@@ -4,7 +4,7 @@ import { runInNewContext } from "node:vm";
 import { buildSync } from "esbuild";
 import assert from "node:assert/strict";
 const codec = buildSync({
-  entryPoints: ["src/lib/cz101/codec.ts"],
+  entryPoints: ["packages/sysex/codec.ts"],
   bundle: true,
   write: false,
   format: "cjs",

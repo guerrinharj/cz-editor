@@ -1,0 +1,13 @@
+{
+  "name": "@cz/presets",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*.ts",
+    "./factory-patches.json": "./factory-patches.json"
+  },
+  "dependencies": {
+    "@cz/cz-core": "*",
+    "@cz/sysex": "*"
+  }
+}

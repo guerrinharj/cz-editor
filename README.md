@@ -100,7 +100,7 @@ Se o aviso persistir, solte as notas retidas por **Hold** e o pedal. Selecione M
 
 ## Teclado e controles
 
-O [modelo 3D](public/models/casio_cz101.glb) permanece acima das abas. Suas 49 teclas independentes, de `key_midi_036` a `key_midi_084`, giram nos pivôs traseiros. A câmera ortográfica é fixa. Sem WebGL 2 ou em caso de falha no carregamento, o teclado 2D mantém as mesmas notas e o mesmo motor.
+O [modelo 3D](apps/web/public/models/casio_cz101.glb) permanece acima das abas. Suas 49 teclas independentes, de `key_midi_036` a `key_midi_084`, giram nos pivôs traseiros. A câmera ortográfica é fixa. Sem WebGL 2 ou em caso de falha no carregamento, o teclado 2D mantém as mesmas notas e o mesmo motor.
 
 | Controle | Uso |
 | --- | --- |
@@ -202,13 +202,16 @@ Para publicar na Vercel, importe a raiz do projeto. O [vercel.json](vercel.json)
 
 | Local | Responsabilidade |
 | --- | --- |
-| [src/store.ts](src/store.ts) | Estado Zustand, histórico, troca de motor, leitura do CZ e coordenação dos serviços |
-| [src/lib/cz101](src/lib/cz101) | Patch nativo, presets, conversões Analog, codec SysEx e prévias das ondas |
-| [src/lib/audio](src/lib/audio) | Adaptadores Virtual e Hardware, notas por origem, AudioWorklet, osciladores e envelopes |
-| [src/lib/midi](src/lib/midi) | Web MIDI, transporte, fila de envio e sequenciador |
-| [src/lib/storage.ts](src/lib/storage.ts) | IndexedDB e backup JSON |
-| [src/components](src/components) | Painéis React, controles, gráficos SVG e teclado 3D com Three.js, React Three Fiber e Drei |
-| [src/styles/hardware.css](src/styles/hardware.css) e [src/panel.css](src/panel.css) | Cores, materiais, controles físicos e composição responsiva |
+| [packages/ui](packages/ui) | Controles, painéis de síntese, envelopes e renderizador 3D |
+| [packages/synthesis](packages/synthesis) | DSP independente e controle de notas |
+| [packages/sysex](packages/sysex) e [packages/presets](packages/presets) | Codec, banco de fábrica e backups |
+| [apps/web/src/store.ts](apps/web/src/store.ts) | Estado Zustand, histórico, troca de motor, leitura do CZ e coordenação dos serviços |
+| [packages/cz-core](packages/cz-core) | Patch nativo, conversões Analog e prévias das ondas |
+| [apps/web/src/lib/audio](apps/web/src/lib/audio) | Adaptadores Virtual e Hardware, captura e AudioWorklet |
+| [apps/web/src/lib/midi](apps/web/src/lib/midi) | Web MIDI, transporte, fila de envio e sequenciador |
+| [apps/web/src/lib/storage.ts](apps/web/src/lib/storage.ts) | localStorage e migração do IndexedDB |
+| [apps/web/src/components](apps/web/src/components) | Painéis React, controles, gráficos SVG e teclado 3D com Three.js, React Three Fiber e Drei |
+| [packages/design-system/styles/hardware.css](packages/design-system/styles/hardware.css) e [packages/design-system/panel.css](packages/design-system/panel.css) | Cores, materiais, controles físicos e composição responsiva |
 | [tests](tests) e [tools/audio.mjs](tools/audio.mjs) | Testes de regressão, simulação MIDI e análise de áudio offline |
 
 O projeto usa TypeScript estrito, CSS Modules, ESLint e Prettier. Veja [AGENTS.md](AGENTS.md) para as convenções de manutenção e [AUDIO.md](AUDIO.md) para a pesquisa sobre Cosmo PD-101, CrispyZebra e MAME uPD933, as licenças e a decisão de implementar o DSP próprio.
@@ -217,7 +220,7 @@ O projeto usa TypeScript estrito, CSS Modules, ESLint e Prettier. Veja [AGENTS.m
 
 A referência mensurável é a textura de 2704 × 832 pixels do GLB fornecido. As áreas de tinta têm grafite `#4d4f50`, faixa preta `#1b1d1f`, azul `#99b3d2`, amarelo `#c9c167` e LCD `#819171`. O botão de memória mede 19 × 10 × 3 mm no modelo. A interface HTML adapta sua largura à inscrição e reduz a profundidade aparente a 3 px, com deslocamento de 2 px ao pressionar. A luz vem do alto à esquerda. Os logotipos e materiais do GLB permanecem no arquivo original.
 
-O título **CZ EDITOR** usa [Michroma](src/fonts/michroma/Michroma-Regular.ttf) hospedada localmente sob a [SIL Open Font License 1.1](public/fonts/michroma/OFL.txt). O texto em SVG ajusta peso, proporções e espaçamento para aproximar o desenho da Eurostile Bold Extended #2. As demais inscrições usam Helvetica Neue local ou substituta. O LCD usa uma matriz vetorial 5 × 7 de até 20 caracteres por linha. O seletor preserva os nomes completos.
+O título **CZ EDITOR** usa [Michroma](packages/design-system/fonts/michroma/Michroma-Regular.ttf) hospedada localmente sob a [SIL Open Font License 1.1](apps/web/public/fonts/michroma/OFL.txt). O texto em SVG ajusta peso, proporções e espaçamento para aproximar o desenho da Eurostile Bold Extended #2. As demais inscrições usam Helvetica Neue local ou substituta. O LCD usa uma matriz vetorial 5 × 7 de até 20 caracteres por linha. O seletor preserva os nomes completos.
 
 As referências de [Syntaur](https://syntaur.com/gallery.php?keyboard=54) e [Audiofanzine](https://en.audiofanzine.com/digital-synth/casio/CZ-101/) orientaram as inscrições. A correspondência com o instrumento físico é aproximada. Os knobs compactos têm onze marcas e se ajustam à altura da janela. Até 880 px de largura, **Edit line 1** e **Edit line 2** alternam o painel visível sem mudar **Line Select**. Em telas compactas, a aba **Modulation** reúne os controles globais que não cabem na faixa inferior.
 
@@ -225,6 +228,7 @@ As referências de [Syntaur](https://syntaur.com/gallery.php?keyboard=54) e [Aud
 
 ```sh
 npm run typecheck
+npm run test:shared
 npm run lint
 npm test
 npm run test:local
@@ -261,3 +265,7 @@ A ferramenta executa o processador compilado em blocos de 128 amostras a 48 kHz.
 A renderização offline verifica o sinal gerado pelo software. A fidelidade sonora exige comparar gravações do CZ-101 e do motor virtual com o mesmo patch, nota, duração e afinação. O motor usa Lá 440 Hz e não modela o DAC nem o circuito analógico. Curvas, Key Follow, ganho, modulações e prioridade de vozes ainda precisam de calibração.
 
 No aparelho, confira a leitura por Program Change, a troca de patches com notas sustentadas, o comportamento de Retrigger e as caudas de release durante edições de vibrato. A resposta depende do CZ e da interface MIDI. Os testes com portas simuladas não confirmam a recepção física.
+
+## Monorepo
+
+Consulte [a arquitetura dos workspaces](docs/ARCHITECTURE.md), [os adaptadores](docs/PLATFORM_ADAPTERS.md), [o formato de patches](docs/PATCH_FORMAT.md) e [o relógio musical](docs/TEMPO_SYNC.md). Os roteiros de [JUCE](docs/VST3_ROADMAP.md) e [hardware](docs/HARDWARE_ROADMAP.md) descrevem as próximas aplicações.

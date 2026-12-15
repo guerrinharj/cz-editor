@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { test, expect, afterEach } from "vitest";
 import { render, fireEvent, cleanup, within } from "@testing-library/react";
-import { App } from "../src/App";
-import { matrixPath } from "../src/components/Matrix";
-import { ui, bytes, change } from "../src/store";
-import { defaults } from "../src/lib/storage";
+import { App } from "../apps/web/src/App";
+import { matrixPath } from "@cz/ui/Matrix";
+import { ui, bytes, change } from "../apps/web/src/store";
+import { defaults } from "../apps/web/src/lib/storage";
 afterEach(cleanup);
 test("physical selectors update their LEDs without modifying the timbre", () => {
   ui({ tab: "Synthesis", native: false });
@@ -54,7 +54,7 @@ test("LCD alphabet, digits and live preset synchronization", () => {
 
 test("sound source LED and real waveform tap follow the virtual output", async () => {
   const { vi } = await import("vitest");
-  const { virtual, midi } = await import("../src/store");
+  const { virtual, midi } = await import("../apps/web/src/store");
   vi.useFakeTimers();
   const tap = vi.spyOn(virtual, "waveform").mockImplementation((samples) => {
     samples.fill(0.125);

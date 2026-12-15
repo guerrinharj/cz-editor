@@ -8,8 +8,8 @@ import {
   usePatch,
   bytes,
   wire,
-} from "../src/store";
-import { currentSoundRequest } from "../src/lib/cz101/codec";
+} from "../apps/web/src/store";
+import { currentSoundRequest } from "@cz/sysex/codec";
 import fixtures from "./v6.json";
 
 test("CZ panel changes read the last program only, without echo or stale replies", () => {

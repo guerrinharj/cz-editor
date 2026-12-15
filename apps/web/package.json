@@ -1,0 +1,25 @@
+{
+  "name": "@cz/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build --outDir ../../dist --emptyOutDir && cd ../.. && node offline.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "zustand": "5.1.0",
+    "three": "0.179.1",
+    "@react-three/fiber": "9.8.2",
+    "@react-three/drei": "10.7.9",
+    "@cz/ui": "*",
+    "@cz/platform": "*",
+    "@cz/synthesis": "*",
+    "@cz/tempo-sync": "*",
+    "@cz/cz-core": "*",
+    "@cz/presets": "*",
+    "@cz/sysex": "*",
+    "@cz/design-system": "*"
+  }
+}

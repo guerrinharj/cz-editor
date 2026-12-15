@@ -2,19 +2,14 @@ import { readFile } from "node:fs/promises";
 import { test, expect } from "vitest";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Box3, Mesh, OrthographicCamera, Vector3, Texture } from "three";
-import {
-  getParts,
-  fitCamera,
-  depression,
-  travel,
-} from "../src/components/instrument/geometry";
+import { getParts, fitCamera, depression, travel } from "@cz/ui/geometry";
 import {
   keyNumbers,
   midiFromKey,
   Playing,
   transposed,
-} from "../src/components/instrument/playing";
-import { Transport } from "../src/lib/midi/transport";
+} from "../apps/web/src/components/instrument/playing";
+import { Transport } from "../apps/web/src/lib/midi/transport";
 import {
   source,
   wire,
@@ -25,10 +20,10 @@ import {
   keyboardOn,
   keyboardOff,
   panic,
-} from "../src/store";
+} from "../apps/web/src/store";
 
 test("GLB · original meshes, rear pivots, camera and 49 ray targets at each size", async () => {
-  const data = await readFile("public/models/casio_cz101.glb");
+  const data = await readFile("apps/web/public/models/casio_cz101.glb");
   const loader = new GLTFLoader();
   // Node has no image decoder. Only texture loading is stubbed for the geometry test.
   loader.register(() => ({

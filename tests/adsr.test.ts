@@ -1,7 +1,7 @@
 import { test, expect } from "vitest";
-import { defaults, raw } from "../src/lib/patchLibrary";
-import { controlsFor, editAnalog } from "../src/lib/cz101/analog";
-import { kinds } from "../src/lib/cz101/model";
+import { defaults, raw } from "@cz/presets/patchLibrary";
+import { controlsFor, editAnalog } from "@cz/cz-core/analog";
+import { kinds } from "@cz/cz-core/model";
 test("all factory envelopes expose ADSR without modifying their data", () => {
   for (const tone of defaults) {
     const before = raw(tone);

@@ -1,0 +1,8 @@
+{
+  "name": "@cz/tempo-sync",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*.ts"
+  }
+}

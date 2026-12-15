@@ -1,8 +1,8 @@
 import { render, fireEvent, cleanup } from "@testing-library/react";
 import assert from "node:assert/strict";
-import { App } from "../src/App";
-import { bytes, ui, usePatch, change } from "../src/store";
-import { defaults } from "../src/lib/storage";
+import { App } from "../apps/web/src/App";
+import { bytes, ui, usePatch, change } from "../apps/web/src/store";
+import { defaults } from "../apps/web/src/lib/storage";
 export function componentSuite(test: (name: string, run: () => void) => void) {
   test("DCO sequence, resonance restrictions and protection reminder", () => {
     ui({ tab: "Synthesis", native: false, notice: "" });
