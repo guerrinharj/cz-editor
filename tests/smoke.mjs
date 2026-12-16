@@ -34,7 +34,7 @@ for (const name of [
 assert.equal(doc.querySelectorAll(".piano button").length, 49);
 assert.equal(doc.querySelectorAll(".graph").length, 2);
 assert(css.includes("." + doc.querySelector("#root>div").className));
-const asset = "/models/casio_cz101.glb";
+const asset = "/models/casio_cz101_v2.glb";
 assert.deepEqual(
   await readFile("dist" + asset),
   await readFile("apps/web/public" + asset),

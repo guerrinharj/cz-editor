@@ -100,7 +100,7 @@ Se o aviso persistir, solte as notas retidas por **Hold** e o pedal. Selecione M
 
 ## Teclado e controles
 
-O [modelo 3D](apps/web/public/models/casio_cz101.glb) permanece acima das abas. Suas 49 teclas independentes, de `key_midi_036` a `key_midi_084`, giram nos pivôs traseiros. A câmera ortográfica é fixa. Sem WebGL 2 ou em caso de falha no carregamento, o teclado 2D mantém as mesmas notas e o mesmo motor.
+O [modelo 3D](apps/web/public/models/casio_cz101_v2.glb) permanece acima das abas. Suas 49 teclas independentes, de `key_midi_036` a `key_midi_084`, giram nos pivôs traseiros. A câmera ortográfica é fixa. Sem WebGL 2 ou em caso de falha no carregamento, o teclado 2D mantém as mesmas notas e o mesmo motor.
 
 | Controle | Uso |
 | --- | --- |

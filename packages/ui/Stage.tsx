@@ -3,11 +3,13 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei/core/Gltf.js";
 import {
   CanvasTexture,
+  Color,
   Mesh,
   MeshStandardMaterial,
   OrthographicCamera,
   SRGBColorSpace,
   NoToneMapping,
+  PCFShadowMap,
 } from "three";
 import { matrixPath } from "./Matrix";
 import { fitCamera, getParts, travel, depression } from "./geometry";
@@ -74,25 +76,52 @@ function Model({ name, active, bend, level, controls, modelURL }: ModelProps) {
   }, [scene]);
   const { camera, gl, size, invalidate } = useThree();
 
-  const pressed = useMemo(
-    () => new MeshStandardMaterial({ color: 0x61b2cd, emissive: 0x16415b }),
+  useLayoutEffect(() => {
+    scene.traverse((object) => {
+      if (!(object instanceof Mesh)) return;
+      object.castShadow =
+        /^(key_midi_|button_|pitch_bend|volume_fader|power_switch|left_cheek|right_cheek)/.test(
+          object.name,
+        );
+      object.receiveShadow = !object.name.startsWith("led_");
+    });
+  }, [scene]);
+
+  // Share one temporary highlight per key finish. The cached glTF materials stay untouched.
+  const highlights = useMemo(
+    () => new Map<MeshStandardMaterial, MeshStandardMaterial>(),
     [],
   );
-  useEffect(() => () => pressed.dispose(), [pressed]);
+  useEffect(
+    () => () => {
+      highlights.forEach((material) => material.dispose());
+      highlights.clear();
+    },
+    [highlights],
+  );
   useLayoutEffect(() => {
     const held: Array<() => void> = [];
     for (const n of active) {
       const key = parts.keys.get(n);
-      if (key instanceof Mesh) {
-        const original = key.material;
-        key.material = pressed;
-        held.push(() => {
-          key.material = original;
-        });
+      if (
+        !(key instanceof Mesh && key.material instanceof MeshStandardMaterial)
+      )
+        continue;
+      const original = key.material;
+      let highlight = highlights.get(original);
+      if (!highlight) {
+        highlight = original.clone();
+        highlight.color.lerp(new Color(0x329ccd), 0.78);
+        highlight.emissive.setHex(0x16415b);
+        highlights.set(original, highlight);
       }
+      key.material = highlight;
+      held.push(() => {
+        key.material = original;
+      });
     }
     return () => held.forEach((restore) => restore());
-  }, [parts, active, pressed]);
+  }, [parts, active, highlights]);
   useLayoutEffect(() => {
     fitCamera(camera as OrthographicCamera, size.width, size.height);
     invalidate();
@@ -136,17 +165,39 @@ export default function Stage({
       orthographic
       frameloop="demand"
       flat
-      dpr={[1, 1.5]}
+      dpr={[1.5, 2]}
+      shadows={{ type: PCFShadowMap }}
       gl={{ alpha: true, antialias: true, toneMapping: NoToneMapping }}
       onCreated={({ gl }) => {
+        gl.outputColorSpace = SRGBColorSpace;
+        gl.toneMappingExposure = 1;
         gl.setClearColor(0, 0);
         gl.domElement.addEventListener("webglcontextlost", failed, {
           once: true,
         });
       }}
     >
-      <hemisphereLight intensity={1.65} groundColor="#858797" />
-      <directionalLight position={[-2, 5, 3]} intensity={1.65} />
+      <hemisphereLight intensity={0.56} groundColor="#808492" />
+      <directionalLight
+        position={[-1.4, 4, -1.8]}
+        intensity={2.2}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-0.36}
+        shadow-camera-right={0.36}
+        shadow-camera-top={0.31}
+        shadow-camera-bottom={-0.31}
+        shadow-camera-near={4}
+        shadow-camera-far={6}
+        shadow-normalBias={0.00035}
+        shadow-bias={-0.0001}
+        shadow-radius={1.6}
+      />
+      <directionalLight
+        position={[1.5, 1.65, 4]}
+        intensity={1.32}
+        color="#f2f6ff"
+      />
       <Suspense fallback={null}>
         <Model {...model} />
       </Suspense>

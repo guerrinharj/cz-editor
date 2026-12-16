@@ -2,12 +2,12 @@ import { readFile, writeFile, readdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 const assets = [
   "/",
-  "/models/casio_cz101.glb",
+  "/models/casio_cz101_v2.glb",
   ...(await readdir("dist/assets")).map((x) => "/assets/" + x),
 ];
 const version = createHash("sha256")
   .update(await readFile("dist/index.html"))
-  .update(await readFile("dist/models/casio_cz101.glb"))
+  .update(await readFile("dist/models/casio_cz101_v2.glb"))
   .digest("hex")
   .slice(0, 16);
 await writeFile(

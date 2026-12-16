@@ -23,7 +23,7 @@ import {
 } from "../apps/web/src/store";
 
 test("GLB · original meshes, rear pivots, camera and 49 ray targets at each size", async () => {
-  const data = await readFile("apps/web/public/models/casio_cz101.glb");
+  const data = await readFile("apps/web/public/models/casio_cz101_v2.glb");
   const loader = new GLTFLoader();
   // Node has no image decoder. Only texture loading is stubbed for the geometry test.
   loader.register(() => ({
