@@ -5,6 +5,7 @@ import { Transport } from "../midi/transport";
 import { Notes } from "@cz/synthesis/notes";
 
 export type Command =
+  | { type: "loFi"; enabled: boolean }
   | { type: "patch"; patch: Patch }
   | { type: "vibrato"; params: Vibrato }
   | {
@@ -36,6 +37,7 @@ export class VirtualCZEngine extends Notes implements SynthEngine {
     return true;
   }
   private loading?: Promise<void>;
+  private loFi = false;
   private glide = 0;
   private reference = 440;
   private wheel = 8192;
@@ -86,6 +88,7 @@ export class VirtualCZEngine extends Notes implements SynthEngine {
               node.connect(this.meter);
             }
             this.post({ type: "patch", patch: this.patch });
+            this.setLoFi(this.loFi);
             this.tune(this.reference);
             this.portamento(this.glide);
             this.bend(this.wheel);
@@ -150,6 +153,10 @@ export class VirtualCZEngine extends Notes implements SynthEngine {
   sustain(down: boolean) {
     this.pedal = down;
     this.post({ type: "sustain", value: Number(down) });
+  }
+  setLoFi(enabled: boolean) {
+    this.loFi = enabled;
+    this.post({ type: "loFi", enabled });
   }
   tune(hz: number) {
     this.reference = hz;

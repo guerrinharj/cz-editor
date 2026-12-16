@@ -152,3 +152,21 @@ test("release and disposal while the worklet loads cannot resurrect notes", asyn
   await late;
   expect(events).toEqual([]);
 });
+
+test("DAC switch survives worklet startup without patch edits", async () => {
+  mock();
+  const original = bytes();
+  virtual.setLoFi(true);
+  try {
+    await virtual.initialize();
+    expect(events).toContainEqual({ type: "loFi", enabled: true });
+    keyboardOn(60, "key");
+    const previous = events.length;
+    virtual.setLoFi(false);
+    expect(events.slice(previous)).toEqual([{ type: "loFi", enabled: false }]);
+    expect(virtual.notes.has(60)).toBe(true);
+    expect(bytes()).toEqual(original);
+  } finally {
+    virtual.setLoFi(false);
+  }
+});

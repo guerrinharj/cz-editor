@@ -36,6 +36,7 @@ export const useUI = create(() => ({
 export const ui = useUI.setState;
 export const useMidi = create(() => ({
   virtual: true,
+  loFi: false,
   glide: 0,
   reference: 440,
   outputs: [] as MIDIOutput[],
@@ -108,6 +109,10 @@ usePatch.subscribe((s, prev) => {
   const patch = s.moving ?? s.tone.patch;
   if (patch !== (prev.moving ?? prev.tone.patch)) virtual.loadPatch(patch);
 });
+export function setLoFi(loFi: boolean) {
+  virtual.setLoFi(loFi);
+  midi({ loFi });
+}
 export function pitch(value: number) {
   if (useMidi.getState().virtual || wire.output) engine().bend(value);
   midi({ bend: value });

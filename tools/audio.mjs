@@ -28,10 +28,12 @@ runInNewContext(readFileSync("dist/assets/" + file, "utf8"), {
     Worklet = ctor;
   },
 });
+const loFi = process.env.LO_FI === "1";
 function render(patch, note) {
   const node = new Worklet();
   const send = (data) => node.port.onmessage({ data });
   send({ type: "patch", patch });
+  if (loFi) send({ type: "loFi", enabled: true });
   send({ type: "on", value: note });
   const track = new Float32Array(7 * hz);
   for (let i = 0; i < track.length; i += 128) {
@@ -86,7 +88,7 @@ const bank = files.length
   : JSON.parse(readFileSync("tests/v6.json", "utf8")).map(
       (f) => parse(Uint8Array.from(f))[0],
     );
-const dir = "test-results/audio";
+const dir = loFi ? "test-results/audio-lofi" : "test-results/audio";
 mkdirSync(dir, { recursive: true });
 const paths = [];
 for (const [i, raw] of bank.entries()) {

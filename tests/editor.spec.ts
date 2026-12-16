@@ -245,6 +245,12 @@ test("Virtual audio reaches Web Audio without MIDI and stops on Hardware", async
       );
     });
   await expect.poll(pitch).toBeCloseTo(131, 0);
+  const dac = page.getByRole("button", { name: "DAC Lo-Fi", exact: true });
+  await expect(dac).toHaveAttribute("aria-pressed", "false");
+  await dac.click();
+  await expect(dac).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(pitch).toBeCloseTo(131, 0);
+  await dac.click();
   await page.getByRole("spinbutton", { name: "rate", exact: true }).fill("52");
   await page.getByRole("spinbutton", { name: "depth", exact: true }).fill("80");
   await expect
@@ -261,6 +267,7 @@ test("Virtual audio reaches Web Audio without MIDI and stops on Hardware", async
       ),
     )
     .toBe("closed");
+  await expect(dac).toHaveCount(0);
   await page.keyboard.up("a");
 });
 

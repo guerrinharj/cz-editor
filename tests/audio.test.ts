@@ -295,3 +295,34 @@ test("RHODES follows the measured release and vibrato at an adjustable reference
   play(synth, 4800);
   expect((synth.voices[0].lfo - lfo + 1) % 1).toBeCloseTo(0.51, 2);
 });
+
+test("DAC Lo-Fi changes a held voice, returns to exact bypass and clears on panic", () => {
+  const patch = sine(),
+    dry = new CZ(hz, patch),
+    wet = new CZ(hz, structuredClone(patch));
+  dry.on(69);
+  wet.on(69);
+  expect(play(wet)).toEqual(play(dry));
+  wet.loFi = true;
+  const a = play(dry),
+    b = play(wet);
+  expect(b.every(Number.isFinite)).toBe(true);
+  // Compare the roughness of the two waves independently of gain and phase.
+  function roughness(signal: Float32Array) {
+    let energy = 0,
+      curvature = 0;
+    for (let i = 512; i < signal.length; i++) {
+      energy += signal[i] ** 2;
+      curvature += (signal[i] - 2 * signal[i - 1] + signal[i - 2]) ** 2;
+    }
+    return Math.sqrt(curvature / energy);
+  }
+  expect(roughness(b)).toBeGreaterThan(roughness(a) * 3);
+  expect(wet.patch).toEqual(patch);
+  wet.loFi = false;
+  expect(play(wet).slice(512)).toEqual(play(dry).slice(512));
+  wet.loFi = true;
+  play(wet);
+  wet.panic();
+  expect(play(wet).every((x) => x === 0)).toBe(true);
+});

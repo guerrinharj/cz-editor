@@ -123,6 +123,7 @@ O motor virtual usa **Phase Distortion** em TypeScript, com Web Audio e AudioWor
 - **Line Select** oferece 1, 2, 1 + 1′ e 1 + 2′. A segunda voz pode duplicar a primeira linha ou usar a segunda, com detune. A linha fora da seleção continua editável. **Copy line** copia a configuração entre linhas.
 - Cada linha oferece Sawtooth, Square, Pulse, Double sine, Saw pulse e três formas ressonantes. **CZ A → B** mostra a sequência de ciclos alternados. Com B desligada, A se repete. **Σ A + B** compara as ondas em fase pela soma ponto a ponto, com escala reduzida à metade quando B está ativa. O [manual do CZ-101](https://notebook.zoeblade.com/Downloads/Documentation/Casio/CZ-101_owners_manual.pdf) ilustra a sequência e as restrições para pares ressonantes.
 - **Modulation** reúne oitava, direção e ajuste fino de detune, Ring, Noise e vibrato com onda, Delay, Rate e Depth. Ring e Noise compartilham o seletor e atuam na segunda voz em linha dupla.
+- Em **Virtual**, use **DAC Lo-Fi** no rodapé para dar granulação ao som e suavizar os agudos. O efeito começa desligado e não altera o patch nem o SysEx.
 - Em **Settings**, o portamento virtual ajusta o tempo por oitava. Zero desliga o efeito. Esse ajuste de execução fica fora do SysEx.
 
 ### Analog e Native

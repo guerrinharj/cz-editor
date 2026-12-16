@@ -1,6 +1,7 @@
 import { HardwareSlider, HardwareButton, HardwareLabel } from "@cz/ui/Hardware";
 import {
   setRetrigger,
+  setLoFi,
   shiftOctave,
   panic,
   pitch,
@@ -31,6 +32,7 @@ export function Keyboard() {
     hold = useMidi((s) => s.hold),
     hardware = useMidi((s) => !s.virtual),
     mode = useMidi((s) => s.motionMode),
+    loFi = useMidi((s) => s.loFi),
     retrigger = useMidi((s) => s.retrigger),
     live = useMidi((s) => s.live),
     output = useMidi((s) => !s.virtual && s.output);
@@ -112,14 +114,19 @@ export function Keyboard() {
               else send();
             }}
           />
-          <div title="Restarts held notes after SysEx. May cause audible gaps.">
-            <HardwareToggle
-              disabled={!hardware}
-              label="Retrigger"
-              on={retrigger}
-              set={(v) => setRetrigger(v)}
-            />
-          </div>
+          {hardware ? (
+            <div title="Restarts held notes after SysEx. May cause audible gaps.">
+              <HardwareToggle
+                label="Retrigger"
+                on={retrigger}
+                set={(v) => setRetrigger(v)}
+              />
+            </div>
+          ) : (
+            <div title="Virtual only · Adds grain and softens high frequencies">
+              <HardwareToggle label="DAC Lo-Fi" on={loFi} set={setLoFi} />
+            </div>
+          )}
         </div>
       </div>
     </footer>

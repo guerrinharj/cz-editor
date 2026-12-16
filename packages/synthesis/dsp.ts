@@ -129,6 +129,11 @@ export class CZ {
   private bend = 0;
   glide = 0;
   tuning = 0;
+  loFi = false;
+  private dacMix = 0;
+  private dacOutput = 0;
+  private dacCode = 0;
+  private dacTicks = 0;
   private detune = 0;
   private octave = 0;
   private rate = 0;
@@ -255,8 +260,30 @@ export class CZ {
       v.last = 0;
     }
     this.history.fill(0);
+    this.dacOutput = this.dacCode = this.dacTicks = 0;
+    this.dacMix = Number(this.loFi);
     this.dc = 0;
     this.fraction = 0;
+  }
+  // Creative DAC coloration at the chip clock. Blend over 5 ms, so a
+  // held voice keeps its phase and the dry path returns to exact bypass.
+  private convert(dry: number) {
+    if (!this.loFi && this.dacMix === 0) return dry;
+    const step = 1 / (0.005 * chipRate);
+    this.dacMix = this.loFi
+      ? Math.min(1, this.dacMix + step)
+      : Math.max(0, this.dacMix - step);
+    // Hold coarse levels for four chip ticks. A little dry signal keeps
+    // quiet releases audible below the smallest quantization step.
+    if (this.dacMix === 0) {
+      this.dacOutput = this.dacCode = this.dacTicks = 0;
+      return dry;
+    }
+    if (this.dacTicks === 0) this.dacCode = Math.round(dry * 10) / 10;
+    this.dacTicks = (this.dacTicks + 1) % 4;
+    this.dacOutput += 0.48 * (this.dacCode - this.dacOutput);
+    if (Math.abs(this.dacOutput) < 1e-12) this.dacOutput = 0;
+    return dry + 0.88 * this.dacMix * (this.dacOutput - dry);
   }
   render(out: Float32Array) {
     const p = this.patch,
@@ -319,7 +346,7 @@ export class CZ {
         }
         this.cursor = (this.cursor + 1) & (taps - 1);
         this.dc += this.dcAlpha * (sum - this.dc);
-        this.history[this.cursor] = sum - this.dc;
+        this.history[this.cursor] = this.convert(sum - this.dc);
       }
       const offset =
         Math.floor((phases * this.fraction) / this.outputRate) * taps;
