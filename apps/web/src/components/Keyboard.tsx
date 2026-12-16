@@ -1,6 +1,7 @@
 import { HardwareSlider, HardwareButton, HardwareLabel } from "@cz/ui/Hardware";
 import {
   setRetrigger,
+  shiftOctave,
   panic,
   pitch,
   midi,
@@ -10,7 +11,7 @@ import {
   send,
   route,
 } from "../store";
-import { seq, clamp } from "@cz/cz-core/model";
+import { seq } from "@cz/cz-core/model";
 import { HardwareToggle, HardwareSelector } from "@cz/ui/Controls";
 import { Scope } from "./Scope";
 import { Vibrato, Routing } from "@cz/ui/Synthesis";
@@ -34,10 +35,6 @@ export function Keyboard() {
     live = useMidi((s) => s.live),
     output = useMidi((s) => !s.virtual && s.output);
   const bend = useMidi((s) => s.bend);
-  function shift(delta: number) {
-    panic();
-    midi({ oct: clamp(oct + delta, 12, 84) });
-  }
   return (
     <footer>
       {hardware && retrigger && mode === "Classic" && (
@@ -63,9 +60,21 @@ export function Keyboard() {
         </HardwareLabel>
         <div className="play">
           <div>
-            <HardwareButton onClick={() => shift(-12)}>−</HardwareButton> C
-            {oct / 12 - 1}{" "}
-            <HardwareButton onClick={() => shift(12)}>+</HardwareButton>
+            <HardwareButton
+              aria-keyshortcuts="Z"
+              title="Octave down (Z)"
+              onClick={() => shiftOctave(-1)}
+            >
+              −
+            </HardwareButton>{" "}
+            C{oct / 12 - 1}{" "}
+            <HardwareButton
+              aria-keyshortcuts="X"
+              title="Octave up (X)"
+              onClick={() => shiftOctave(1)}
+            >
+              +
+            </HardwareButton>
           </div>
           <HardwareToggle
             label="Hold"

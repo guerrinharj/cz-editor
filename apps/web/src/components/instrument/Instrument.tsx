@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useMidi, panic, useUI } from "../../store";
+import { useMidi, panic, shiftOctave, useUI } from "../../store";
 import {
   keyNumbers,
   movePointer,
@@ -105,7 +105,13 @@ export const Instrument = memo(function Instrument() {
           e.target.closest("input,select,textarea,[contenteditable]"))
       )
         return;
-      const i = qwerty.indexOf(e.key.toLowerCase());
+      const key = e.key.toLowerCase();
+      if (key === "x" || key === "z") {
+        e.preventDefault();
+        shiftOctave(key === "x" ? 1 : -1);
+        return;
+      }
+      const i = qwerty.indexOf(key);
       if (i >= 0) playing.move(e.code, useMidi.getState().oct + i);
     };
     const up = (e: KeyboardEvent) => playing.move(e.code);

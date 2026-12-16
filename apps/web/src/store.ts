@@ -16,7 +16,7 @@ import { defaults, raw, MigrationError, type Tone } from "./lib/storage";
 import { Motion } from "./lib/midi/motion";
 import { Sequencer, useSeq } from "./lib/midi/sequencer";
 import { decode, frame } from "@cz/sysex/codec";
-import { kinds, type Patch } from "@cz/cz-core/model";
+import { clamp, kinds, type Patch } from "@cz/cz-core/model";
 import { HardwareCZEngine, type SynthEngine } from "./lib/audio/engines";
 import { hex } from "./lib/midi/transport";
 import { platform } from "./platform";
@@ -170,6 +170,10 @@ export function panic() {
   inputNotes.clear();
   sequencer.stop();
   engine().panic();
+}
+export function shiftOctave(direction: -1 | 1) {
+  panic();
+  midi({ oct: clamp(useMidi.getState().oct + direction * 12, 12, 84) });
 }
 export function keyboardOn(n: number, id: string) {
   sequencer.input(n, 100, id);

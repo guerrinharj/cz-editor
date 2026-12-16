@@ -520,3 +520,36 @@ test("remember MIDI routes, keep sequencing on blur, restore after unplug and re
   await expect(button("Connect MIDI")).toBeVisible();
   await expect(port("Output")).toHaveValue("");
 });
+
+test("X and Z shift the playable octave once per press outside form fields", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "WebGL2RenderingContext", {
+      value: undefined,
+    }),
+  );
+  await page.goto("/");
+  const octave = page.locator(".play > div").first();
+  await expect(octave).toContainText("C3");
+  await page.keyboard.down("x");
+  await page.keyboard.down("x");
+  await page.keyboard.up("x");
+  await expect(octave).toContainText("C4");
+  await page.keyboard.down("a");
+  await expect(
+    page.getByRole("button", { name: "MIDI note 60", exact: true }),
+  ).toHaveClass(/playing/);
+  await page.keyboard.press("z");
+  await expect(octave).toContainText("C3");
+  await expect(page.locator(".piano .playing")).toHaveCount(0);
+  await page.keyboard.up("a");
+  await page.keyboard.press("Control+z");
+  await expect(octave).toContainText("C3");
+  for (let i = 0; i < 5; i++) await page.keyboard.press("z");
+  await expect(octave).toContainText("C0");
+  for (let i = 0; i < 8; i++) await page.keyboard.press("x");
+  await expect(octave).toContainText("C6");
+  await page.locator("select:visible").first().press("z");
+  await expect(octave).toContainText("C6");
+});

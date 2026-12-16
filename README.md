@@ -106,7 +106,7 @@ O [modelo 3D](apps/web/public/models/casio_cz101.glb) permanece acima das abas. 
 | --- | --- |
 | Mouse e toque | Pressione uma tecla, arraste para glissando ou toque acordes com vários dedos. |
 | Computador | `A W S E D F T G Y H U J K` toca uma oitava cromática. A começa na nota MIDI 48. Campos de texto e seletores não disparam notas. |
-| **− / +** | Transpõe o teclado por oitavas. A faixa inicial do modelo é MIDI 36–84. |
+| **− / +** | No computador, **Z** diminui uma oitava e **X** aumenta uma oitava. A faixa inicial do modelo é MIDI 36–84. |
 | **Hold** e pedal | Hold mantém notas até o segundo toque ou a desativação. No Virtual, CC64 adia a liberação das notas. |
 | Roda de pitch | Arraste verticalmente. Ao soltar, a roda volta ao centro. O alcance virtual é de dois semitons em cada direção. |
 | Fader do modelo | Ajusta proporcionalmente os níveis DCA das duas linhas e altera o patch. Undo reverte o gesto. O volume analógico do CZ continua sob controle físico. |
