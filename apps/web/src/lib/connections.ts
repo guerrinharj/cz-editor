@@ -37,14 +37,15 @@ export function numberSetting(key: Key, max: number, fallback = 0) {
     ? n
     : fallback;
 }
-export async function granted(name: "microphone" | "midi") {
+export async function permissionState(name: "microphone" | "midi") {
   try {
     const result = await navigator.permissions.query({
       name,
       ...(name === "midi" ? { sysex: true } : {}),
     } as PermissionDescriptor);
-    return result.state === "granted";
+    return result.state;
   } catch {
-    return false;
+    // Some browsers support capture or SysEx without exposing a permission query.
+    return "unknown" as const;
   }
 }

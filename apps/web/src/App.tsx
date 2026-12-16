@@ -7,6 +7,7 @@ import { SequencerPanel } from "./components/Sequencer";
 import "@cz/design-system/panel.css";
 import { useEffect, useState } from "react";
 import {
+  restoreMidi,
   useUI,
   ui,
   useMidi,
@@ -30,7 +31,16 @@ export function App() {
   useEffect(() => {
     const close = () => stopInput();
     const reconnect = () => {
+      if (!useMidi.getState().virtual) void restoreInput(true);
+    };
+    const show = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      void restoreMidi();
       if (!useMidi.getState().virtual) void restoreInput();
+    };
+    const focus = () => {
+      void restoreMidi(true);
+      reconnect();
     };
     const resume = () => {
       resumeInput();
@@ -39,14 +49,18 @@ export function App() {
     };
     window.addEventListener("pointerdown", resume);
     window.addEventListener("keydown", resume);
-    window.addEventListener("pageshow", reconnect);
+    window.addEventListener("click", resume);
+    window.addEventListener("pageshow", show);
+    window.addEventListener("focus", focus);
     navigator.mediaDevices?.addEventListener("devicechange", reconnect);
     window.addEventListener("pagehide", close);
     return () => {
       window.removeEventListener("pagehide", close);
       window.removeEventListener("pointerdown", resume);
       window.removeEventListener("keydown", resume);
-      window.removeEventListener("pageshow", reconnect);
+      window.removeEventListener("click", resume);
+      window.removeEventListener("pageshow", show);
+      window.removeEventListener("focus", focus);
       navigator.mediaDevices?.removeEventListener("devicechange", reconnect);
       close();
     };

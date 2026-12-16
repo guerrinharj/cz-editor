@@ -10,6 +10,7 @@ export function Scope() {
   const tone = usePatch((s) => s.tone),
     p = usePatch((s) => s.moving ?? s.tone.patch);
   const input = useInput((s) => s.analyser);
+  const awaitingGesture = useInput((s) => s.awaitingGesture);
   const active = useMidi((s) => s.virtual && s.local.length > 0);
   const [live, setLive] = useState(false);
   const trace = useRef<SVGPathElement>(null);
@@ -96,13 +97,15 @@ export function Scope() {
       <div>
         <strong>{tone.name}</strong>
         <small>
-          {waiting
-            ? "VIB PENDING"
-            : live
-              ? input
-                ? "CZ · IN"
-                : "VIRTUAL · OUT"
-              : "PREVIEW · TX " + tx}
+          {awaitingGesture
+            ? "TAP TO RESUME AUDIO"
+            : waiting
+              ? "VIB PENDING"
+              : live
+                ? input
+                  ? "CZ · IN"
+                  : "VIRTUAL · OUT"
+                : "PREVIEW · TX " + tx}
         </small>
       </div>
       <svg

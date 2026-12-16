@@ -1,4 +1,9 @@
-import { granted, remember, remembered, numberSetting } from "../connections";
+import {
+  permissionState,
+  remember,
+  remembered,
+  numberSetting,
+} from "../connections";
 import monitorURL from "./monitor-processor.ts?worker&url";
 import { create } from "zustand";
 
@@ -24,7 +29,7 @@ let gain: GainNode | undefined;
 let splitter: ChannelSplitterNode | undefined;
 let monoBus: GainNode | undefined;
 let generation = 0;
-let connectedHere = false;
+
 export function selectMono(mono: number) {
   const { channels } = useInput.getState();
   if (!splitter || !monoBus || mono < 0 || mono >= channels) return;
@@ -37,22 +42,29 @@ export function selectMono(mono: number) {
 export function disconnectInput() {
   remember("audio", 0);
   remember("monitor", 0);
-  connectedHere = false;
   stopInput();
 }
-export async function restoreInput() {
+export async function restoreInput(silent = false) {
   if (remembered("audio") !== "1" || session) return;
   const request = generation;
-  if (!connectedHere && !(await granted("microphone"))) {
-    if (request === generation)
-      update({ error: "Connect audio to renew microphone access." });
+  const state = await permissionState("microphone");
+  if (request !== generation) return;
+  if (state === "denied") {
+    update({
+      error: "Allow microphone access in your browser to restore audio.",
+    });
     return;
   }
-  if (request === generation) await startInput(remembered("device"), true);
+  if (!silent || state === "granted")
+    await startInput(remembered("device"), true);
 }
 export function resumeInput() {
-  if (session && session.state !== "running")
-    void session.resume().catch(() => {});
+  const current = session;
+  if (!current || current.state === "running") return;
+  // Autoplay may hold resume() pending until a gesture. Connect the input independently.
+  void current.resume().catch(() => {
+    if (session === current) update({ awaitingGesture: true });
+  });
 }
 let processor: AudioWorkletNode | undefined;
 export function coverGap(ms: number) {
@@ -75,7 +87,10 @@ export function stopInput(error = "") {
   stream?.getTracks().forEach((track) => track.stop());
   stream = undefined;
   gain = undefined;
-  if (current) void current.close().catch(() => {});
+  if (current) {
+    current.onstatechange = null;
+    void current.close().catch(() => {});
+  }
   update({
     bridgeReady: false,
     pending: false,
@@ -117,12 +132,17 @@ export async function startInput(device: string, restoring = false) {
   try {
     context = new AudioContext({ latencyHint: "interactive" });
     session = context;
-    update({ pending: true, device });
-    if (restoring && context.state === "suspended")
-      update({ awaitingGesture: true });
-    await context.resume();
-    if (session !== context) return;
-    update({ awaitingGesture: false });
+    const current = context;
+    current.onstatechange = () => {
+      if (session === current)
+        update({ awaitingGesture: current.state !== "running" });
+    };
+    update({
+      pending: true,
+      device,
+      awaitingGesture: current.state !== "running",
+    });
+    resumeInput();
     const capture = await navigator.mediaDevices.getUserMedia({
       audio: {
         channelCount: { ideal: 32 },
@@ -141,6 +161,19 @@ export async function startInput(device: string, restoring = false) {
     track.onended = () => {
       if (session === context) stopInput("Audio input disconnected.");
     };
+    // Open the device immediately. Build the live routing graph only once
+    // the browser clock is running, including after a blocked autoplay start.
+    if (current.state !== "running") {
+      await new Promise<void>((resolve) => {
+        const ready = () => {
+          if (current.state !== "running" && current.state !== "closed") return;
+          current.removeEventListener("statechange", ready);
+          resolve();
+        };
+        current.addEventListener("statechange", ready);
+      });
+    }
+    if (session !== context) return;
     const analyser = context.createAnalyser();
     analyser.fftSize = 2048;
     gain = context.createGain();
@@ -177,7 +210,6 @@ export async function startInput(device: string, restoring = false) {
     else monoBus.connect(analyser);
     analyser.connect(gain).connect(context.destination);
     const id = settings.deviceId || device;
-    connectedHere = true;
     remember("device", id);
     remember("audio", 1);
     remember("mono", mono);

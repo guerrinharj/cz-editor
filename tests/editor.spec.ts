@@ -397,6 +397,11 @@ test("mono routes only the selected channel to both ears and remembers audio unt
     });
     navigator.mediaDevices.getUserMedia = async () => {
       const ctx = new AudioContext();
+      // The synthetic line input has its own autoplay gate, unlike a physical interface.
+      if (ctx.state === "suspended")
+        window.addEventListener("click", () => void ctx.resume(), {
+          once: true,
+        });
       const out = ctx.createMediaStreamDestination(),
         merger = ctx.createChannelMerger(2),
         tone = ctx.createOscillator();
@@ -443,6 +448,11 @@ test("mono routes only the selected channel to both ears and remembers audio unt
   await expect(channel).toHaveValue("1");
   await expect(level).toHaveValue("51");
   await expect(button("Monitor")).toHaveAttribute("aria-pressed", "true");
+  await expect
+    .poll(() =>
+      page.evaluate(() => Reflect.get(window, "meters")[0].context.state),
+    )
+    .toBe("running");
   await expect.poll(audible).toEqual([true, true]);
   await button("Disconnect audio").click();
   await button("Virtual").click();
@@ -552,4 +562,141 @@ test("X and Z shift the playable octave once per press outside form fields", asy
   await expect(octave).toContainText("C6");
   await page.locator("select:visible").first().press("z");
   await expect(octave).toContainText("C6");
+});
+
+test("restore remembered MIDI and audio before a gesture when permission queries are inconclusive", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    for (const [key, value] of Object.entries({
+      hardware: 1,
+      midi: 1,
+      input: "keys",
+      output: "synth",
+      audio: 1,
+      device: "line",
+      monitor: 1,
+      mono: 1,
+      level: 63,
+      channel: 3,
+    }))
+      localStorage.setItem("cz-editor.connection." + key, String(value));
+    Object.defineProperty(navigator.permissions, "query", {
+      value: async ({ name }: PermissionDescriptor) => {
+        if (name === "microphone") throw new TypeError("unsupported");
+        return { state: "prompt" };
+      },
+    });
+    const counts = { midi: 0, audio: 0, send: 0 };
+    Object.assign(window, { counts });
+    Object.defineProperty(navigator, "requestMIDIAccess", {
+      value: async () => {
+        counts.midi++;
+        return {
+          sysexEnabled: true,
+          inputs: new Map([["keys", { id: "keys", state: "connected" }]]),
+          outputs: new Map([
+            [
+              "synth",
+              { id: "synth", state: "connected", send: () => counts.send++ },
+            ],
+          ]),
+        };
+      },
+    });
+    const original = AudioContext.prototype.resume;
+    let running = false;
+    AudioContext.prototype.resume = function () {
+      if (!navigator.userActivation.hasBeenActive)
+        return new Promise<void>(() => {});
+      running = true;
+      this.dispatchEvent(new Event("statechange"));
+      return original.call(this);
+    };
+    Object.defineProperty(AudioContext.prototype, "state", {
+      get: () => (running ? "running" : "suspended"),
+    });
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      counts.audio++;
+      Object.assign(window, { constraints });
+      const out = new AudioContext().createMediaStreamDestination();
+      Object.defineProperty(out.stream.getAudioTracks()[0], "getSettings", {
+        value: () => ({ deviceId: "line", channelCount: 2 }),
+      });
+      return out.stream;
+    };
+  });
+  await page.goto("/");
+  const counts = () => page.evaluate(() => Reflect.get(window, "counts"));
+  await expect.poll(counts).toEqual({ midi: 1, audio: 1, send: 0 });
+  await expect(page.getByText("TAP TO RESUME AUDIO")).toBeVisible();
+  await expect(
+    page.getByText("MIDI OUT · synth", { exact: true }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => Reflect.get(window, "constraints").audio.deviceId,
+    ),
+  ).toEqual({ exact: "line" });
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.getByText("TAP TO RESUME AUDIO")).toHaveCount(0);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByLabel("Mono channel")).toHaveValue("1");
+  await expect(page.getByLabel("Monitor level", { exact: true })).toHaveValue(
+    "63",
+  );
+  await expect(
+    page.getByRole("button", { name: "Monitor", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("combobox", { name: "Input", exact: true }),
+  ).toHaveValue("keys");
+  expect(await counts()).toEqual({ midi: 1, audio: 1, send: 0 });
+});
+
+test("saved devices respect blocked permissions and reconnect on focus after permission is granted", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    for (const key of ["hardware", "midi", "audio"])
+      localStorage.setItem("cz-editor.connection." + key, "1");
+    const status = { state: "denied", requests: 0 };
+    Object.assign(window, { statusCZ: status });
+    Object.defineProperty(navigator.permissions, "query", {
+      value: async () => status,
+    });
+    Object.defineProperty(navigator, "requestMIDIAccess", {
+      value: async () => {
+        status.requests++;
+        return { sysexEnabled: true, inputs: new Map(), outputs: new Map() };
+      },
+    });
+    navigator.mediaDevices.getUserMedia = async () => {
+      status.requests++;
+      return new AudioContext().createMediaStreamDestination().stream;
+    };
+  });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Settings").click();
+  await expect(
+    page.getByText(/Allow microphone access in your browser to restore audio/),
+  ).toBeVisible();
+  const requests = () =>
+    page.evaluate(() => Reflect.get(window, "statusCZ").requests);
+  expect(await requests()).toBe(0);
+  await page.evaluate(() => {
+    Reflect.get(window, "statusCZ").state = "granted";
+    window.dispatchEvent(new Event("focus"));
+  });
+  await expect(button("Disconnect audio")).toBeVisible();
+  await expect(button("Disconnect MIDI")).toBeVisible();
+  expect(await requests()).toBe(2);
+  await button("Disconnect audio").click();
+  await button("Disconnect MIDI").click();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(button("Connect MIDI")).toBeVisible();
+  await expect(button("Connect audio")).toBeVisible();
+  expect(await requests()).toBe(2);
 });

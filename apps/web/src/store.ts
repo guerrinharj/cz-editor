@@ -1,5 +1,5 @@
 import {
-  granted,
+  permissionState,
   remember,
   remembered,
   numberSetting,
@@ -457,7 +457,7 @@ export function listen(id: string, save = true) {
   if (save) remember("input", id);
   if (useMidi.getState().virtual) {
     panic();
-    if (id && save) void virtual.initialize();
+    if (id) void virtual.initialize();
   }
   inputPedal = false;
   inputNotes.clear();
@@ -529,8 +529,12 @@ export function restoreConnections() {
   midi({ channel, virtual: !hardware });
   wire.channel = channel;
   if (hardware) void restoreInput();
-  if (remembered("midi") === "1")
-    void granted("midi").then((ok) => {
-      if (ok) void enable();
-    });
+  void restoreMidi();
+}
+
+export async function restoreMidi(silent = false) {
+  if (connected || connecting || remembered("midi") !== "1") return;
+  const state = await permissionState("midi");
+  if (remembered("midi") !== "1" || state === "denied") return;
+  if (!silent || state === "granted") await enable();
 }
