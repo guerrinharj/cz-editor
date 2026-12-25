@@ -4,6 +4,7 @@ import { useGLTF } from "@react-three/drei/core/Gltf.js";
 import {
   CanvasTexture,
   Color,
+  Source,
   Mesh,
   MeshStandardMaterial,
   OrthographicCamera,
@@ -85,6 +86,34 @@ function Model({ name, active, bend, level, controls, modelURL }: ModelProps) {
         );
       object.receiveShadow = !object.name.startsWith("led_");
     });
+  }, [scene]);
+
+  useLayoutEffect(() => {
+    // All three panel_print meshes share the same 2704 × 832 panel artwork.
+    const panel = scene.getObjectByName("panel_print_0");
+    if (
+      !(panel instanceof Mesh && panel.material instanceof MeshStandardMaterial)
+    )
+      return;
+    const material = panel.material;
+    const original = material.map;
+    if (!original) return;
+    const image = original.image as CanvasImageSource;
+    const canvas = document.createElement("canvas");
+    canvas.width = 2704;
+    canvas.height = 832;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    // Extend the blank strip beside the wordmark, keeping the model number.
+    ctx.drawImage(image, 120, 8, 32, 64, 160, 8, 176, 64);
+    const map = original.clone();
+    map.source = new Source(canvas);
+    map.needsUpdate = true;
+    material.map = map;
+    return () => {
+      material.map = original;
+      map.dispose();
+    };
   }, [scene]);
 
   // Share one temporary highlight per key finish. The cached glTF materials stay untouched.
