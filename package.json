@@ -12,7 +12,10 @@
     "format": "prettier --write apps/web/src packages tests",
     "test:local": "node tests/local.mjs",
     "audio": "node tools/audio.mjs",
-    "test:shared": "vitest run tests/shared.test.ts tests/shared-ui.test.tsx tests/adsr.test.ts tests/audio.test.ts"
+    "test:shared": "vitest run tests/shared.test.ts tests/shared-ui.test.tsx tests/adsr.test.ts tests/audio.test.ts",
+    "plugin:ui": "npm run build -w @cz/plugin",
+    "plugin": "npm run plugin:ui && cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build native/build --parallel 5",
+    "test:plugin": "npm run plugin:ui && cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCZ_HOST_TESTS=ON && cmake --build native/build --parallel 5 && ctest --test-dir native/build --output-on-failure"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",

@@ -35,6 +35,8 @@ export const useUI = create(() => ({
 }));
 export const ui = useUI.setState;
 export const useMidi = create(() => ({
+  hostClock: false,
+  hostBpm: 110,
   virtual: true,
   loFi: false,
   glide: 0,
@@ -83,7 +85,26 @@ export function setRetrigger(retrigger: boolean, motionMode = wire.mode) {
   midi({ retrigger, motionMode });
 }
 wire.voiceLimit = () => (usePatch.getState().tone.patch.mode >= 2 ? 4 : 8);
-export const virtual = platform.software(
+export interface Host {
+  engine: SynthEngine & {
+    hold: boolean;
+    initialize(): Promise<void>;
+    waveform(samples: Float32Array<ArrayBuffer>): boolean;
+    restartHeld(): void;
+    tune(reference: number): void;
+    portamento(seconds: number): void;
+    setLoFi(enabled: boolean): void;
+  };
+  gesture(begin: boolean): void;
+  save: typeof platform.files.save;
+  library: typeof platform.persistence.library;
+}
+export let host: Host | undefined;
+export function installHost(adapter: Host) {
+  host = adapter;
+  virtual = adapter.engine;
+}
+export let virtual: Host["engine"] = platform.software(
   usePatch.getState().tone.patch,
   (local) => midi({ local }),
   (msg) => report("Error · Audio · " + msg),
@@ -91,6 +112,7 @@ export const virtual = platform.software(
 export const engine = (): SynthEngine =>
   useMidi.getState().virtual ? virtual : wire;
 export function source(isVirtual: boolean) {
+  if (host) return;
   const s = useMidi.getState();
   if (s.virtual !== isVirtual) {
     sequencer.stop();
@@ -177,7 +199,11 @@ export function panic() {
   engine().panic();
 }
 export function shiftOctave(direction: -1 | 1) {
-  panic();
+  if (host) {
+    host.engine.dispose();
+    resetKeys();
+    host.engine.bend(8192);
+  } else panic();
   midi({ oct: clamp(useMidi.getState().oct + direction * 12, 12, 84) });
 }
 export function keyboardOn(n: number, id: string) {
@@ -356,10 +382,12 @@ export function send(force = false, vibrato = false) {
 let dragging = false,
   recorded = false;
 export function begin() {
+  host?.gesture(true);
   dragging = true;
   recorded = false;
 }
 export function finish() {
+  host?.gesture(false);
   dragging = false;
 }
 // Explicit preset recall is distinct from a parameter gesture. A selected
@@ -424,7 +452,7 @@ export async function persist(tones?: Tone[]) {
     return;
   }
   try {
-    const saved = await platform.persistence.library(tones);
+    const saved = await (host?.library ?? platform.persistence.library)(tones);
     migrationFailure = undefined;
     if (!tones && saved.length && usePatch.getState().tone === defaults[0])
       usePatch.setState({ tone: saved.find((t) => t.id === "0") ?? saved[0] });

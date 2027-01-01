@@ -5,24 +5,24 @@ export function record(value: unknown): value is Record<string, unknown> {
 export function int(x: unknown, max: number, min = 0): x is number {
   return typeof x === "number" && Number.isInteger(x) && x >= min && x <= max;
 }
+export const patchBounds = {
+  mode: 3,
+  oct: 2,
+  sign: 1,
+  detOct: 3,
+  detNote: 11,
+  fine: 60,
+  vwave: 3,
+  delay: 99,
+  rate: 99,
+  depth: 99,
+  mod: 2,
+};
 // Some local exports store the editor model instead of packed SysEx bytes.
 export function nativePatch(value: unknown): value is Patch {
   if (!record(value)) return false;
-  const bounds = {
-    mode: 3,
-    oct: 2,
-    sign: 1,
-    detOct: 3,
-    detNote: 11,
-    fine: 60,
-    vwave: 3,
-    delay: 99,
-    rate: 99,
-    depth: 99,
-    mod: 2,
-  };
   return (
-    Object.entries(bounds).every(([key, max]) => int(value[key], max)) &&
+    Object.entries(patchBounds).every(([key, max]) => int(value[key], max)) &&
     Array.isArray(value.lines) &&
     value.lines.length === 2 &&
     value.lines.every(

@@ -1,2 +1,5 @@
 import ts from "typescript-eslint";
-export default ts.config(...ts.configs.recommended);
+export default ts.config(
+  { ignores: ["**/dist/**"] },
+  ...ts.configs.recommended,
+);

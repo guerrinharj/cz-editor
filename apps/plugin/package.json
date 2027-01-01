@@ -1,0 +1,18 @@
+{
+  "name": "@cz/plugin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc && vite build && node generate.mjs"
+  },
+  "dependencies": {
+    "@cz/web": "*",
+    "@cz/cz-core": "*",
+    "@cz/platform": "*",
+    "@cz/presets": "*",
+    "@cz/sysex": "*",
+    "@cz/synthesis": "*",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  }
+}

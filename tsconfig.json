@@ -10,5 +10,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["apps/web/src", "packages"]
+  "include": ["apps/web/src", "apps/plugin/src", "packages"]
 }

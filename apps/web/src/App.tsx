@@ -7,6 +7,7 @@ import { SequencerPanel } from "./components/Sequencer";
 import "@cz/design-system/panel.css";
 import { useEffect, useState } from "react";
 import {
+  host,
   restoreMidi,
   useUI,
   ui,
@@ -29,6 +30,7 @@ import styles from "@cz/design-system/instrument.module.css";
 const bindings = { begin, finish, useUI, useMidi, usePatch, edit, turn, send };
 export function App() {
   useEffect(() => {
+    if (host) return;
     const close = () => stopInput();
     const reconnect = () => {
       if (!useMidi.getState().virtual) void restoreInput(true);

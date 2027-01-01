@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useMidi, panic, shiftOctave, useUI } from "../../store";
+import { host, useMidi, panic, shiftOctave, useUI } from "../../store";
 import {
   keyNumbers,
   movePointer,
@@ -117,7 +117,7 @@ export const Instrument = memo(function Instrument() {
     const up = (e: KeyboardEvent) => playing.move(e.code);
     const stop = () => {
       playing.release();
-      panic();
+      if (!host) panic();
     };
     const releaseLocal = () => playing.release();
     const visibility = () => {
