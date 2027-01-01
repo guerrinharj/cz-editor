@@ -5,6 +5,8 @@ The original application used one Vite root, React 19, Zustand, TypeScript, Thre
 | Path | Responsibility |
 | --- | --- |
 | apps/web | HTML, public GLB and license, lifecycle, permission prompts, Zustand composition, history, input capture, Web MIDI, DIN scheduling, worklets and offline registration |
+| apps/plugin | Local React entry, host bindings, message validation and native table generation |
+| native | JUCE editor, processor, C++ synthesis, CMake targets and native tests |
 | packages/cz-core | Canonical model, validation, Analog and pitch transformations, scope and waveform geometry |
 | packages/sysex | File codec, current sound request and reply, temporary hardware frames |
 | packages/presets | Factory JSON, Tone metadata, bank validation, legacy imports, backups and merging |
@@ -15,7 +17,7 @@ The original application used one Vite root, React 19, Zustand, TypeScript, Thre
 | packages/tempo-sync | Musical duration, position and transport math |
 | tests, tools | Compatibility fixtures, unit and browser tests, production smoke and offline audio comparison |
 
-Shared modules never import an application. React surfaces may use DOM rendering. The Stage renderer accepts a local model URL, state and a gesture binder. The browser wrapper handles input lifecycle, lazy loading and fallback keys. The web shell still owns device settings, library workflows, keyboard routing, motion capture and timer-driven sequencing. Extract further controls as a second shell needs them. A native scheduler must consume musical events without executing this web sequencer.
+Shared modules never import an application. React surfaces may use DOM rendering. The Stage renderer accepts a local model URL, state and a gesture binder. The browser wrapper handles input lifecycle, lazy loading and fallback keys. The web shell still owns device settings, library workflows, keyboard routing, motion capture and timer-driven sequencing. The plugin mounts the same App with a host adapter. It uses the step editor without starting the browser sequencer. Native processing consumes host time and MIDI directly.
 
 ## Development
 
@@ -42,4 +44,4 @@ Keep the Vercel project at repository root. The existing vercel.json runs npm ru
 
 ## Further work
 
-See [platform services](PLATFORM_ADAPTERS.md), [patch compatibility](PATCH_FORMAT.md), [timing](TEMPO_SYNC.md), [JUCE](VST3_ROADMAP.md) and [touchscreen](HARDWARE_ROADMAP.md). Add apps/plugin, apps/hardware and native libraries when their first executable code lands. Keep native toolchains in separate build jobs.
+See [platform services](PLATFORM_ADAPTERS.md), [patch compatibility](PATCH_FORMAT.md), [timing](TEMPO_SYNC.md), [JUCE](VST3_ROADMAP.md) and [touchscreen](HARDWARE_ROADMAP.md). See the JUCE guide for native build and verification commands. Keep native toolchains in separate build jobs.

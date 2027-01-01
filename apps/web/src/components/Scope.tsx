@@ -11,7 +11,9 @@ export function Scope() {
     p = usePatch((s) => s.moving ?? s.tone.patch);
   const input = useInput((s) => s.analyser);
   const awaitingGesture = useInput((s) => s.awaitingGesture);
-  const active = useMidi((s) => s.virtual && s.local.length > 0);
+  const active = useMidi(
+    (s) => s.virtual && (s.local.length > 0 || s.external.length > 0),
+  );
   const [live, setLive] = useState(false);
   const trace = useRef<SVGPathElement>(null);
   const path = useMemo(() => (live ? "" : scopePath(p)), [p, live]);

@@ -22,6 +22,7 @@ export const useSeq = create(() => ({
   division: 4,
   cursor: 0,
   head: -1,
+  enabled: false,
   record: false,
   transpose: 0,
   liveTranspose: false,
@@ -36,6 +37,7 @@ export function write(step: Step, advance = false) {
   });
 }
 export class Sequencer {
+  nativePlayback = false;
   private keys = new Map<string, number>();
   private chord = new Set<number>();
   private velocity = 0;
@@ -85,7 +87,7 @@ export class Sequencer {
     clearTimeout(this.timer);
     this.release();
     this.resetKeys();
-    set({ head: -1, record: false });
+    set({ head: -1, record: false, enabled: false });
     this.motion?.stop();
   }
   record() {
@@ -96,6 +98,10 @@ export class Sequencer {
   play() {
     this.stop();
     if (!this.wire.output) return;
+    if (this.nativePlayback) {
+      set({ enabled: true });
+      return;
+    }
     this.deadline = performance.now();
     this.tick();
   }

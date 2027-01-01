@@ -2,7 +2,9 @@
 
 Editor de patches e sintetizador virtual para o **Casio CZ-101**. Toque e edite timbres no navegador ou controle o instrumento físico por Web MIDI e SysEx. Os dois modos compartilham o mesmo patch, os seis envelopes nativos, o histórico de edição e a biblioteca local.
 
-A aplicação roda no cliente, sem conta, servidor de áudio ou serviços pagos. Use Chrome ou Edge em HTTPS ou em `localhost`.
+Para tocar em uma DAW no macOS, veja [CZ Editor em VST3, Audio Unit e standalone](docs/VST3_ROADMAP.md). A versão nativa usa a mesma interface React, com síntese e sequenciamento no processador do plugin.
+
+A aplicação web roda no cliente, sem conta, servidor de áudio ou serviços pagos. Use Chrome ou Edge em HTTPS ou em `localhost`.
 
 [Primeiros passos](#primeiros-passos) · [Biblioteca](#biblioteca-de-patches) · [MIDI e Hardware](#midi-e-hardware) · [Síntese](#síntese-e-envelopes) · [Sequenciador](#sequenciador) · [Desenvolvimento](#desenvolvimento) · [Testes](#testes-e-validação)
 

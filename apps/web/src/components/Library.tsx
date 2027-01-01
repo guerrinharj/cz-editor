@@ -1,3 +1,4 @@
+import { ConfirmButton } from "./ConfirmButton";
 import { platform } from "../platform";
 import { HardwareButton, HardwareLCD, PanelDiagrams } from "@cz/ui/Hardware";
 import { MidiNotice } from "./MidiNotice";
@@ -15,6 +16,7 @@ import {
 import { decode, parse } from "@cz/sysex/codec";
 import { randomPatch } from "@cz/cz-core/model";
 import {
+  host,
   usePatch,
   useUI,
   useMidi,
@@ -26,11 +28,20 @@ import {
   historyMove,
   persist,
 } from "../store";
-const download = platform.files.save;
+const download: typeof platform.files.save = (name, data) =>
+  (host?.save ?? platform.files.save)(name, data);
+function newId() {
+  return (
+    crypto.randomUUID?.() ??
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("")
+  );
+}
 function fresh(t: Tone, name: string) {
   return {
     ...structuredClone(t),
-    id: crypto.randomUUID(),
+    id: newId(),
     name,
     favorite: false,
   };
@@ -125,7 +136,7 @@ function PatchNameButton({
     if (!name || (factory && !copy)) return;
     const current = usePatch.getState().tone;
     const saved = copy
-      ? { ...structuredClone(tone), id: crypto.randomUUID(), name, category }
+      ? { ...structuredClone(tone), id: newId(), name, category }
       : { ...tone, name, category };
     if (!rename || current.id === tone.id) {
       const next = rename
@@ -236,6 +247,21 @@ function EditorTitle() {
     </strong>
   );
 }
+function HostClock() {
+  const bpm = useMidi((s) => s.hostBpm);
+  const sync = useMidi((s) => s.hostClock);
+  return (
+    <div className="soundSource">
+      <small>{sync ? "Host clock" : "Internal clock"}</small>
+      <HardwareButton
+        style={{ gridColumn: "1/-1" }}
+        onClick={() => ui({ tab: "Sequencer" })}
+      >
+        {+bpm.toFixed(2)} BPM
+      </HardwareButton>
+    </div>
+  );
+}
 export function Top() {
   const { tone, past, future } = usePatch(),
     { tones, ready } = useUI(),
@@ -257,19 +283,23 @@ export function Top() {
     <header>
       <EditorTitle />
       <PanelDiagrams />
-      <div className="soundSource" role="group" aria-label="Sound source">
-        <small>Sound source</small>
-        <HardwareButton aria-pressed={virtual} onClick={() => source(true)}>
-          Virtual
-        </HardwareButton>
-        <HardwareButton
-          title="With Live Send and an output selected, this loads the patch into the temporary CZ buffer"
-          aria-pressed={!virtual}
-          onClick={() => source(false)}
-        >
-          Hardware
-        </HardwareButton>
-      </div>
+      {host ? (
+        <HostClock />
+      ) : (
+        <div className="soundSource" role="group" aria-label="Sound source">
+          <small>Sound source</small>
+          <HardwareButton aria-pressed={virtual} onClick={() => source(true)}>
+            Virtual
+          </HardwareButton>
+          <HardwareButton
+            title="With Live Send and an output selected, this loads the patch into the temporary CZ buffer"
+            aria-pressed={!virtual}
+            onClick={() => source(false)}
+          >
+            Hardware
+          </HardwareButton>
+        </div>
+      )}
       <div className="preset">
         <HardwareButton
           disabled={!tones.length}
@@ -359,11 +389,11 @@ export function Top() {
         Export .syx
       </HardwareButton>
       <HardwareButton
-        indicator={!!output}
+        indicator={!!host || !!output}
         className="status"
         onClick={() => ui({ tab: "Settings" })}
       >
-        {output ? "MIDI OUT" : "MIDI offline"}
+        {host ? "HOST MIDI" : output ? "MIDI OUT" : "MIDI offline"}
       </HardwareButton>
       <MidiNotice />
     </header>
@@ -550,14 +580,13 @@ export function Library() {
                       }}
                     />
                     <PatchNameButton tone={x} rename />
-                    <HardwareButton
-                      onClick={() => {
-                        if (confirm("Delete " + x.name + "?"))
-                          void persist(tones.filter((v) => v.id !== x.id));
-                      }}
-                    >
-                      Delete
-                    </HardwareButton>
+                    <ConfirmButton
+                      label="Delete"
+                      question={"Delete " + x.name + "?"}
+                      accept={() =>
+                        void persist(tones.filter((v) => v.id !== x.id))
+                      }
+                    />
                   </>
                 )}
               </div>

@@ -1,5 +1,6 @@
 import { HardwareSlider, HardwareButton, HardwareLabel } from "@cz/ui/Hardware";
 import {
+  host,
   setRetrigger,
   setLoFi,
   shiftOctave,
@@ -83,7 +84,10 @@ export function Keyboard() {
             on={hold}
             set={(v) => {
               virtual.hold = wire.hold = v;
-              if (!v) panic();
+              if (!v) {
+                if (host) host.engine.dispose();
+                else panic();
+              }
               midi({ hold: v });
             }}
           />
@@ -100,20 +104,26 @@ export function Keyboard() {
         <Scope />
         <Routing />
         <div className="midi">
-          <Channel />
-          <HardwareButton disabled={!output} onClick={() => send(true)}>
-            Send
-          </HardwareButton>
-          <HardwareToggle
-            disabled={!hardware}
-            label="Live Send"
-            on={live}
-            set={(v) => {
-              midi({ live: v });
-              if (!v) wire.scheduler.cancel(true);
-              else send();
-            }}
-          />
+          {host ? (
+            <small>Host MIDI · Omni</small>
+          ) : (
+            <>
+              <Channel />
+              <HardwareButton disabled={!output} onClick={() => send(true)}>
+                Send
+              </HardwareButton>
+              <HardwareToggle
+                disabled={!hardware}
+                label="Live Send"
+                on={live}
+                set={(v) => {
+                  midi({ live: v });
+                  if (!v) wire.scheduler.cancel(true);
+                  else send();
+                }}
+              />
+            </>
+          )}
           {hardware ? (
             <div title="Restarts held notes after SysEx. May cause audible gaps.">
               <HardwareToggle

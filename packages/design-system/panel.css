@@ -99,6 +99,52 @@ nav > div {
   padding-left: var(--gutter);
   gap: var(--gap);
 }
+nav > div .cap {
+  flex-basis: auto;
+}
+@media (min-width: 741px) {
+  nav > .cap {
+    min-width: max-content;
+  }
+}
+@media (min-width: 741px) and (max-width: 880px) {
+  nav .cap {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  nav .lamp {
+    width: 6px;
+    margin-right: 3px;
+  }
+}
+nav .cap.pluginDownload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  --print-ink: var(--gold);
+}
+.pluginDownload:hover {
+  color: var(--mark);
+}
+.pluginDownload:active {
+  transform: translateY(var(--travel));
+  box-shadow: var(--key-face), var(--pressed);
+}
+@media (max-width: 1050px) {
+  .pluginDownload span span {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  nav .cap.pluginDownload {
+    gap: 2px;
+  }
+  .pluginDownload svg {
+    width: 11px;
+  }
+}
 .groupName,
 h2 {
   color: var(--gold);
