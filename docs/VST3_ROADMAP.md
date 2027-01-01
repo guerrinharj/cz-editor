@@ -23,6 +23,10 @@ Look under `native/build/CZEditor_artefacts/Release`. Close the host before upda
 
 Builds are ad-hoc signed for local use. The build never overwrites an installed copy. Public release still needs a licensing review for JUCE and bundled assets, distribution signing and notarization.
 
+## Web download
+
+After validating the native build, run `npm run package:plugin` on macOS to refresh the versioned ZIP in `apps/web/public/downloads`. The script verifies the architecture, version and signatures before packaging VST3, AU and installation instructions. For a new version, update the version in `tools/package-plugin.mjs` and the navbar URL in `apps/web/src/App.tsx` together. Include the ZIP in the web deployment. The web build copies it to `dist/downloads` without requiring JUCE. The service worker leaves downloads to the browser.
+
 ## Use
 
 - The native engine follows the [web audio model](../AUDIO.md). Use Analog or Native to edit the same patch. The DAW exposes 127 integer patch parameters. Analog gestures can affect multiple automation lanes. Host parameter values are sampled at block boundaries.

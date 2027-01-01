@@ -113,6 +113,31 @@ export function App() {
                 {x}
               </HardwareButton>
             ))}
+            {!host && (
+              <a
+                className="cap pluginDownload"
+                href="/downloads/CZ-Editor-1.0.0-macOS-arm64.zip"
+                download
+                aria-label="Download plugin for macOS on Apple silicon, VST3 and AU"
+                title="VST3 + AU · macOS on Apple silicon · ZIP with installation instructions"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
+                >
+                  <path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4" />
+                </svg>
+                <span>
+                  <span>Download </span>plugin
+                </span>
+              </a>
+            )}
           </div>
         </nav>
         {notice && (

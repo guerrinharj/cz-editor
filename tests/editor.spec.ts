@@ -707,3 +707,37 @@ test("saved devices respect blocked permissions and reconnect on focus after per
   await expect(button("Connect audio")).toBeVisible();
   expect(await requests()).toBe(2);
 });
+
+test("web navbar downloads the macOS plugin without leaving the editor", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const link = page
+    .getByRole("navigation", { name: "Editor" })
+    .getByRole("link", { name: /Download plugin for macOS/ });
+  for (const width of [
+    1440, 1201, 1051, 900, 881, 768, 741, 740, 390, 381, 320,
+  ]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(link).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.locator("nav").evaluate((n) =>
+        Array.from(n.querySelectorAll(".cap"))
+          .filter((b) => b.scrollWidth > b.clientWidth + 1)
+          .map((b) => b.textContent),
+      ),
+      String(width),
+    ).toEqual([]);
+  }
+  const pending = page.waitForEvent("download");
+  await link.click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toMatch(
+    /^CZ-Editor-[\d.]+-macOS-arm64\.zip$/,
+  );
+  const bytes = await readFile(await download.path());
+  expect(bytes.subarray(0, 4).toString("hex")).toBe("504b0304");
+  for (const bundle of ["CZ Editor.component", "CZ Editor.vst3"])
+    expect(bytes.includes(bundle + "/Contents/MacOS/CZ Editor")).toBe(true);
+  await expect(page.getByLabel("Preset", { exact: true })).toHaveValue("0");
+});

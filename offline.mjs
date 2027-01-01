@@ -19,6 +19,7 @@ self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addA
   )}))))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('cz101-')&&k!==cache).map(k=>caches.delete(k))))))
 self.addEventListener('fetch',e=>{
+ if(new URL(e.request.url).pathname.startsWith('/downloads/')) return
  if(e.request.method==='GET'&&new URL(e.request.url).origin===self.location.origin)
  e.respondWith(caches.open(cache).then(async c=>await c.match(e.request.mode==='navigate'?'/':e.request)||fetch(e.request)))
 })
